@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClarityMed AI — About</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg:#070810; --bg2:#0C0E1A; --line:rgba(255,255,255,0.06);
+  --text:#E8E6F0; --muted:rgba(232,230,240,0.42);
+  --accent:#4A9EFF; --accent2:#7B6EF6; --gold:#C8A96E;
+  --skin:#E8724A; --oral:#A8E6B8; --eye:#7EC8FF;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'DM Sans',system-ui,sans-serif;
+}
+html { scroll-behavior:smooth; }
+body { background:var(--bg); color:var(--text); font-family:var(--sans); overflow-x:hidden; cursor:none; }
+
+.cursor { position:fixed; width:8px; height:8px; background:#fff; border-radius:50%; pointer-events:none; z-index:9999; transform:translate(-50%,-50%); mix-blend-mode:difference; transition:width .2s,height .2s; }
+.cursor-ring { position:fixed; width:32px; height:32px; border:1px solid rgba(74,158,255,0.4); border-radius:50%; pointer-events:none; z-index:9998; transform:translate(-50%,-50%); transition:all .08s ease; }
+
+/* Grid */
+body::before { content:''; position:fixed; inset:0; background-image:linear-gradient(rgba(74,158,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(74,158,255,0.03) 1px,transparent 1px); background-size:80px 80px; pointer-events:none; z-index:0; }
+
+/* NAV */
+nav {
+  position:fixed; top:0; left:0; right:0; z-index:100;
+  display:flex; justify-content:space-between; align-items:center;
+  padding:22px 52px;
+  border-bottom:1px solid var(--line);
+  background:rgba(7,8,16,0.92);
+  backdrop-filter:blur(20px);
+}
+.nav-logo { display:flex; align-items:center; gap:12px; text-decoration:none; }
+.nav-logo-mark svg { width:28px; height:28px; }
+.nav-logo-text { font-family:var(--serif); font-size:1.1rem; color:var(--text); letter-spacing:0.05em; }
+.nav-logo-text span { color:var(--accent); font-style:italic; }
+.nav-links { display:flex; gap:36px; align-items:center; }
+.nav-links a { font-size:0.68rem; letter-spacing:0.15em; text-transform:uppercase; color:var(--muted); text-decoration:none; transition:color .3s; }
+.nav-links a:hover,.nav-links a.active { color:var(--text); }
+.nav-cta { padding:9px 22px; border:1px solid rgba(74,158,255,0.35); color:var(--accent); font-size:0.65rem; letter-spacing:0.15em; text-transform:uppercase; text-decoration:none; transition:all .3s; border-radius:2px; }
+.nav-cta:hover { background:rgba(74,158,255,0.1); }
+
+/* HERO */
+#hero {
+  min-height:100vh; display:flex; flex-direction:column;
+  justify-content:center; align-items:center; text-align:center;
+  padding:140px 48px 80px; position:relative; overflow:hidden;
+}
+.hero-glow { position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(74,158,255,0.06),transparent); }
+.hero-tag { font-size:0.62rem; letter-spacing:0.4em; text-transform:uppercase; color:var(--accent); margin-bottom:28px; display:flex; align-items:center; gap:14px; opacity:0; animation:fadeUp .8s .2s forwards; }
+.hero-tag::before,.hero-tag::after { content:''; flex:1; max-width:60px; height:1px; background:var(--accent); opacity:0.4; }
+.hero-title { font-family:var(--serif); font-size:clamp(3.5rem,7vw,7rem); font-weight:300; line-height:1.0; letter-spacing:-0.02em; margin-bottom:36px; opacity:0; animation:fadeUp .9s .4s forwards; }
+.hero-title em { font-style:italic; color:var(--accent); }
+.hero-title .gold { color:var(--gold); }
+.hero-desc { font-size:0.88rem; line-height:2; color:var(--muted); max-width:640px; margin:0 auto 52px; opacity:0; animation:fadeUp .8s .6s forwards; }
+
+/* Module cards row */
+.module-row { display:flex; gap:16px; justify-content:center; opacity:0; animation:fadeUp .8s .8s forwards; flex-wrap:wrap; }
+.module-card {
+  padding:18px 28px; border:1px solid var(--line);
+  display:flex; align-items:center; gap:12px;
+  transition:all .4s; cursor:pointer; position:relative; overflow:hidden;
+}
+.module-card::before { content:''; position:absolute; inset:0; opacity:0; transition:opacity .4s; }
+.module-card:nth-child(1)::before { background:rgba(232,114,74,0.08); }
+.module-card:nth-child(2)::before { background:rgba(168,230,184,0.08); }
+.module-card:nth-child(3)::before { background:rgba(126,200,255,0.08); }
+.module-card:hover::before { opacity:1; }
+.module-card:nth-child(1):hover { border-color:rgba(232,114,74,0.4); }
+.module-card:nth-child(2):hover { border-color:rgba(168,230,184,0.4); }
+.module-card:nth-child(3):hover { border-color:rgba(126,200,255,0.4); }
+.mc-icon { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:18px; }
+.mc-icon.skin { background:rgba(232,114,74,0.15); }
+.mc-icon.oral { background:rgba(168,230,184,0.15); }
+.mc-icon.eye  { background:rgba(126,200,255,0.15); }
+.mc-name { font-size:0.72rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--text); }
+.mc-tag { font-size:0.58rem; color:var(--muted); margin-top:2px; }
+
+/* Scroll indicator */
+.scroll-ind { position:absolute; bottom:40px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:8px; opacity:0; animation:fadeUp .6s 1.2s forwards; }
+.scroll-ind span { font-size:0.55rem; letter-spacing:0.3em; color:var(--muted); text-transform:uppercase; }
+.scroll-line { width:1px; height:40px; background:linear-gradient(to bottom,var(--accent),transparent); animation:scrollPulse 2s ease-in-out infinite; }
+@keyframes scrollPulse { 0%,100%{opacity:.3}50%{opacity:1} }
+
+/* SECTION BASE */
+.section { padding:120px 52px; position:relative; }
+.section-inner { max-width:1200px; margin:0 auto; }
+
+/* PROBLEM SECTION */
+#problem { border-top:1px solid var(--line); }
+.problem-grid { display:grid; grid-template-columns:1fr 1fr; gap:80px; align-items:center; }
+.section-eyebrow { font-size:0.6rem; letter-spacing:0.4em; text-transform:uppercase; color:var(--accent); margin-bottom:20px; display:flex; align-items:center; gap:12px; }
+.section-eyebrow::before { content:''; width:24px; height:1px; background:var(--accent); opacity:0.5; }
+.section-heading { font-family:var(--serif); font-size:clamp(2.2rem,4vw,3.8rem); font-weight:300; line-height:1.1; margin-bottom:28px; }
+.section-heading em { font-style:italic; color:var(--accent); }
+.section-body { font-size:0.82rem; line-height:2; color:var(--muted); }
+.problem-stats { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.pstat { padding:28px; border:1px solid var(--line); position:relative; overflow:hidden; transition:border-color .3s; }
+.pstat:hover { border-color:rgba(74,158,255,0.3); }
+.pstat-num { font-family:var(--serif); font-size:2.8rem; font-weight:300; color:var(--accent); display:block; line-height:1; margin-bottom:8px; }
+.pstat-label { font-size:0.65rem; color:var(--muted); letter-spacing:0.1em; line-height:1.6; }
+.pstat-accent { position:absolute; top:0; left:0; width:3px; height:100%; }
+.pstat:nth-child(1) .pstat-accent { background:var(--skin); }
+.pstat:nth-child(2) .pstat-accent { background:var(--oral); }
+.pstat:nth-child(3) .pstat-accent { background:var(--eye); }
+.pstat:nth-child(4) .pstat-accent { background:var(--accent); }
+
+/* HOW IT WORKS */
+#how { background:var(--bg2); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.how-header { text-align:center; margin-bottom:80px; }
+.flow-steps { display:grid; grid-template-columns:repeat(5,1fr); gap:0; position:relative; }
+.flow-steps::before { content:''; position:absolute; top:28px; left:10%; right:10%; height:1px; background:linear-gradient(to right,transparent,rgba(74,158,255,0.25),transparent); z-index:0; }
+.flow-step { text-align:center; position:relative; z-index:1; padding:0 16px; }
+.flow-num { width:56px; height:56px; border:1px solid rgba(74,158,255,0.25); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 24px; background:var(--bg2); font-size:0.65rem; color:var(--accent); letter-spacing:0.1em; transition:all .3s; }
+.flow-step:hover .flow-num { background:rgba(74,158,255,0.1); box-shadow:0 0 24px rgba(74,158,255,0.15); }
+.flow-icon { font-size:22px; margin-bottom:16px; display:block; }
+.flow-title { font-family:var(--serif); font-size:1.1rem; font-weight:300; margin-bottom:10px; }
+.flow-desc { font-size:0.64rem; line-height:1.8; color:var(--muted); }
+
+/* MODULES DETAIL */
+#modules { border-top:1px solid var(--line); }
+.modules-header { text-align:center; margin-bottom:80px; }
+.module-detail { display:grid; grid-template-columns:1fr 1fr; gap:80px; align-items:center; margin-bottom:100px; padding-bottom:100px; border-bottom:1px solid var(--line); }
+.module-detail:last-child { border-bottom:none; margin-bottom:0; padding-bottom:0; }
+.module-detail.reverse { direction:rtl; }
+.module-detail.reverse > * { direction:ltr; }
+.mod-visual { position:relative; height:380px; display:flex; align-items:center; justify-content:center; }
+.mod-orb { width:260px; height:260px; border-radius:50%; display:flex; align-items:center; justify-content:center; position:relative; }
+.mod-orb.skin-orb { background:radial-gradient(circle at 35% 35%,rgba(232,114,74,0.2),rgba(232,114,74,0.04) 60%,transparent); border:1px solid rgba(232,114,74,0.2); animation:orbPulse1 4s ease-in-out infinite; }
+.mod-orb.oral-orb { background:radial-gradient(circle at 35% 35%,rgba(168,230,184,0.2),rgba(168,230,184,0.04) 60%,transparent); border:1px solid rgba(168,230,184,0.2); animation:orbPulse2 5s ease-in-out infinite; }
+.mod-orb.eye-orb { background:radial-gradient(circle at 35% 35%,rgba(126,200,255,0.2),rgba(126,200,255,0.04) 60%,transparent); border:1px solid rgba(126,200,255,0.2); animation:orbPulse3 4.5s ease-in-out infinite; }
+@keyframes orbPulse1 { 0%,100%{box-shadow:0 0 30px rgba(232,114,74,0.08)} 50%{box-shadow:0 0 60px rgba(232,114,74,0.2),inset 0 0 30px rgba(232,114,74,0.08)} }
+@keyframes orbPulse2 { 0%,100%{box-shadow:0 0 30px rgba(168,230,184,0.08)} 50%{box-shadow:0 0 60px rgba(168,230,184,0.2),inset 0 0 30px rgba(168,230,184,0.08)} }
+@keyframes orbPulse3 { 0%,100%{box-shadow:0 0 30px rgba(126,200,255,0.08)} 50%{box-shadow:0 0 60px rgba(126,200,255,0.2),inset 0 0 30px rgba(126,200,255,0.08)} }
+.orb-emoji { font-size:64px; }
+.orb-ring { position:absolute; inset:0; border-radius:50%; border:1px solid; animation:ringRot linear infinite; }
+.mod-orb.skin-orb .orb-ring { border-color:rgba(232,114,74,0.1); }
+.mod-orb.oral-orb .orb-ring { border-color:rgba(168,230,184,0.1); }
+.mod-orb.eye-orb  .orb-ring { border-color:rgba(126,200,255,0.1); }
+.orb-ring:nth-child(2){inset:6%;animation-duration:20s;}
+.orb-ring:nth-child(3){inset:16%;animation-duration:14s;animation-direction:reverse;}
+.orb-ring:nth-child(4){inset:28%;animation-duration:25s;}
+@keyframes ringRot{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.mod-number { font-size:0.58rem; letter-spacing:0.4em; text-transform:uppercase; margin-bottom:14px; }
+.mod-number.c1 { color:var(--skin); }
+.mod-number.c2 { color:var(--oral); }
+.mod-number.c3 { color:var(--eye); }
+.mod-title { font-family:var(--serif); font-size:clamp(2rem,3.5vw,3.2rem); font-weight:300; line-height:1.1; margin-bottom:20px; }
+.mod-title span { font-style:italic; }
+.mod-title.c1 span { color:var(--skin); }
+.mod-title.c2 span { color:var(--oral); }
+.mod-title.c3 span { color:var(--eye); }
+.mod-desc { font-size:0.8rem; line-height:2; color:var(--muted); margin-bottom:32px; }
+.conditions-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:32px; }
+.cond-tag { padding:8px 13px; border:1px solid; font-size:0.6rem; letter-spacing:0.07em; color:var(--muted); display:flex; align-items:center; gap:6px; transition:all .3s; }
+.cond-tag::before { content:''; width:4px; height:4px; border-radius:50%; flex-shrink:0; }
+.cond-tag.c1 { border-color:rgba(232,114,74,0.15); }
+.cond-tag.c1::before { background:var(--skin); }
+.cond-tag.c1:hover { border-color:rgba(232,114,74,0.4); background:rgba(232,114,74,0.05); color:var(--text); }
+.cond-tag.c2 { border-color:rgba(168,230,184,0.15); }
+.cond-tag.c2::before { background:var(--oral); }
+.cond-tag.c2:hover { border-color:rgba(168,230,184,0.4); background:rgba(168,230,184,0.05); color:var(--text); }
+.cond-tag.c3 { border-color:rgba(126,200,255,0.15); }
+.cond-tag.c3::before { background:var(--eye); }
+.cond-tag.c3:hover { border-color:rgba(126,200,255,0.4); background:rgba(126,200,255,0.05); color:var(--text); }
+.mod-accuracy { display:flex; align-items:center; gap:16px; padding:16px 20px; border:1px solid var(--line); }
+.acc-bar-wrap { flex:1; height:3px; background:rgba(255,255,255,0.06); border-radius:2px; overflow:hidden; }
+.acc-bar { height:100%; border-radius:2px; transition:width 1.5s ease; width:0%; }
+.acc-bar.c1 { background:var(--skin); }
+.acc-bar.c2 { background:var(--oral); }
+.acc-bar.c3 { background:var(--eye); }
+.acc-label { font-size:0.6rem; color:var(--muted); letter-spacing:0.1em; white-space:nowrap; }
+.acc-val { font-family:var(--serif); font-size:1.2rem; color:var(--text); }
+
+/* EYE IMAGE */
+.eye-img-wrap { position:relative; width:300px; height:300px; display:flex; align-items:center; justify-content:center; }
+.eye-module-img {
+  width:280px; height:280px;
+  object-fit:cover;
+  border-radius:50%;
+  border:1px solid rgba(126,200,255,0.3);
+  box-shadow:0 0 40px rgba(126,200,255,0.12), 0 0 0 8px rgba(126,200,255,0.04);
+  transition:transform .5s ease, box-shadow .5s ease;
+  animation:eyeFloat 5s ease-in-out infinite;
+}
+.eye-module-img:hover { transform:scale(1.04); box-shadow:0 0 70px rgba(126,200,255,0.25), 0 0 0 12px rgba(126,200,255,0.07); }
+@keyframes eyeFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+.eye-img-glow {
+  position:absolute; inset:-2px;
+  border-radius:50%;
+  background:radial-gradient(ellipse at 30% 30%, rgba(126,200,255,0.18), transparent 70%);
+  pointer-events:none;
+  animation:eyeGlowPulse 4s ease-in-out infinite;
+}
+@keyframes eyeGlowPulse { 0%,100%{opacity:.5} 50%{opacity:1} }
+
+/* PRIVACY */
+#privacy { background:var(--bg2); border-top:1px solid var(--line); }
+.privacy-grid { display:grid; grid-template-columns:1fr 1fr; gap:80px; align-items:center; }
+.privacy-cards { display:grid; gap:16px; }
+.priv-card { padding:24px; border:1px solid var(--line); display:flex; gap:18px; align-items:flex-start; transition:border-color .3s; }
+.priv-card:hover { border-color:rgba(74,158,255,0.25); }
+.priv-icon { width:40px; height:40px; border:1px solid rgba(74,158,255,0.2); border-radius:4px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.priv-title { font-size:0.75rem; font-weight:500; margin-bottom:6px; letter-spacing:0.05em; }
+.priv-text { font-size:0.7rem; color:var(--muted); line-height:1.7; }
+
+/* TECH STACK */
+#tech { border-top:1px solid var(--line); }
+.tech-header { text-align:center; margin-bottom:64px; }
+.tech-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+.tech-card { padding:28px 24px; border:1px solid var(--line); text-align:center; transition:all .3s; position:relative; overflow:hidden; }
+.tech-card::before { content:''; position:absolute; bottom:0; left:0; right:0; height:2px; background:var(--accent); transform:scaleX(0); transition:transform .3s; }
+.tech-card:hover { border-color:rgba(74,158,255,0.25); background:rgba(74,158,255,0.03); }
+.tech-card:hover::before { transform:scaleX(1); }
+.tech-emoji { font-size:28px; display:block; margin-bottom:14px; }
+.tech-name { font-size:0.78rem; font-weight:500; margin-bottom:6px; }
+.tech-role { font-size:0.62rem; color:var(--muted); letter-spacing:0.08em; }
+
+/* TEAM */
+#team { background:var(--bg2); border-top:1px solid var(--line); }
+.team-header { text-align:center; margin-bottom:64px; }
+.team-grid { display:grid; grid-template-columns:1fr; gap:20px; max-width:480px; margin:0 auto; }
+.team-card { padding:40px 32px; border:1px solid var(--line); text-align:center; transition:all .4s; }
+.team-card:hover { border-color:rgba(200,169,110,0.3); background:rgba(200,169,110,0.03); }
+.team-avatar { width:80px; height:80px; border-radius:50%; border:1px solid rgba(200,169,110,0.3); display:flex; align-items:center; justify-content:center; margin:0 auto 20px; font-size:32px; background:rgba(255,255,255,0.04); }
+.team-name { font-family:var(--serif); font-size:1.6rem; font-weight:300; margin-bottom:6px; }
+.team-id { font-size:0.62rem; color:var(--muted); letter-spacing:0.1em; margin-bottom:14px; }
+.team-role { font-size:0.64rem; color:var(--accent); letter-spacing:0.08em; text-transform:uppercase; }
+
+/* CTA */
+#cta { border-top:1px solid var(--line); text-align:center; padding:120px 52px; }
+.cta-inner { max-width:700px; margin:0 auto; }
+.cta-title { font-family:var(--serif); font-size:clamp(2.5rem,5vw,5rem); font-weight:300; line-height:1.05; margin-bottom:28px; }
+.cta-title em { font-style:italic; color:var(--accent); }
+.cta-sub { font-size:0.82rem; color:var(--muted); line-height:1.9; margin-bottom:48px; }
+.cta-btn { display:inline-flex; align-items:center; gap:14px; padding:16px 40px; background:var(--accent); border:none; font-family:var(--sans); font-size:0.75rem; letter-spacing:0.18em; text-transform:uppercase; color:#070810; font-weight:500; cursor:pointer; text-decoration:none; transition:all .3s; position:relative; overflow:hidden; }
+.cta-btn::before { content:''; position:absolute; inset:0; background:rgba(255,255,255,0.15); transform:translateX(-100%); transition:transform .4s; }
+.cta-btn:hover::before { transform:translateX(0); }
+.cta-btn:hover { transform:translateY(-2px); box-shadow:0 12px 40px rgba(74,158,255,0.3); }
+
+/* FOOTER */
+footer { padding:40px 52px; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+.footer-logo { font-family:var(--serif); font-size:1rem; color:var(--accent); letter-spacing:0.1em; }
+.footer-text { font-size:0.58rem; color:rgba(255,255,255,0.2); text-align:center; line-height:1.8; }
+.footer-right { font-size:0.58rem; color:rgba(255,255,255,0.2); }
+
+/* Reveal animations */
+.reveal { opacity:0; transform:translateY(36px); transition:opacity .9s ease,transform .9s ease; }
+.reveal.visible { opacity:1; transform:translateY(0); }
+.d1{transition-delay:.1s;} .d2{transition-delay:.2s;} .d3{transition-delay:.3s;} .d4{transition-delay:.4s;}
+@keyframes fadeUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+
+@media(max-width:900px){
+  nav{padding:18px 24px;} .nav-links{display:none;}
+  .section{padding:80px 24px;}
+  .problem-grid,.privacy-grid,.module-detail{grid-template-columns:1fr;}
+  .module-detail.reverse{direction:ltr;}
+  .flow-steps{grid-template-columns:1fr 1fr; gap:32px;}
+  .flow-steps::before{display:none;}
+  .tech-grid,.team-grid{grid-template-columns:1fr 1fr;}
+  footer{flex-direction:column;gap:16px;text-align:center;}
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="/login">
+    <div class="nav-logo-mark">
+      <svg viewBox="0 0 28 28" fill="none">
+        <circle cx="14" cy="14" r="13" stroke="rgba(74,158,255,0.4)" stroke-width="1"/>
+        <rect x="11" y="5" width="6" height="18" rx="1.5" fill="rgba(74,158,255,0.8)"/>
+        <rect x="5" y="11" width="18" height="6" rx="1.5" fill="rgba(74,158,255,0.5)"/>
+        <circle cx="14" cy="14" r="2.5" fill="#4A9EFF"/>
+      </svg>
+    </div>
+    <span class="nav-logo-text">Clarity<span>Med</span> AI</span>
+  </a>
+  <div class="nav-links">
+    <a href="#how">How it Works</a>
+    <a href="#modules">Modules</a>
+    <a href="#privacy">Privacy</a>
+    <a href="#tech">Tech Stack</a>
+    <a href="#team">Developer</a>
+    <a href="/login" class="nav-cta">Launch App →</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-tag">Malnad College of Engineering, Hassan</div>
+  <h1 class="hero-title">
+    AI that sees<br>
+    what you <em>cannot</em><br>
+    <span class="gold">diagnose</span>
+  </h1>
+  <p class="hero-desc">
+    ClarityMed AI is an intelligent medical screening system that uses deep
+    learning to detect skin diseases, oral health conditions, and eye diseases
+    — instantly, from a single photograph taken on any smartphone.
+  </p>
+  <div class="module-row">
+    <div class="module-card" onclick="document.getElementById('modules').scrollIntoView({behavior:'smooth'})">
+      <div class="mc-icon skin">🧴</div>
+      <div>
+        <div class="mc-name">Skin Disease</div>
+        <div class="mc-tag">8 conditions detected</div>
+      </div>
+    </div>
+    <div class="module-card" onclick="document.getElementById('modules').scrollIntoView({behavior:'smooth'})">
+      <div class="mc-icon oral">👄</div>
+      <div>
+        <div class="mc-name">Oral Health</div>
+        <div class="mc-tag">7 conditions detected</div>
+      </div>
+    </div>
+    <div class="module-card" onclick="document.getElementById('modules').scrollIntoView({behavior:'smooth'})">
+      <div class="mc-icon eye">👁️</div>
+      <div>
+        <div class="mc-name">Eye Disease</div>
+        <div class="mc-tag">6 conditions detected</div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-ind">
+    <span>Explore</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section id="problem" class="section">
+  <div class="section-inner">
+    <div class="problem-grid">
+      <div class="reveal">
+        <div class="section-eyebrow">The Problem</div>
+        <h2 class="section-heading">People delay care<br>out of <em>uncertainty</em></h2>
+        <p class="section-body" style="margin-bottom:24px;">
+          Most people notice a skin rash, mouth ulcer, or eye redness and spend hours
+          searching Google — unsure whether it's dangerous or harmless. This uncertainty
+          leads to either panic or dangerous delay.
+        </p>
+        <p class="section-body">
+          ClarityMed AI solves this by giving an instant, AI-powered first opinion —
+          so people know whether to see a doctor immediately or simply monitor.
+        </p>
+      </div>
+      <div class="problem-stats reveal d1">
+        <div class="pstat">
+          <div class="pstat-accent"></div>
+          <span class="pstat-num">1 in 5</span>
+          <div class="pstat-label">Adults have an undiagnosed skin condition at any time</div>
+        </div>
+        <div class="pstat">
+          <div class="pstat-accent"></div>
+          <span class="pstat-num">40%</span>
+          <div class="pstat-label">Of oral cancer cases are detected only at late stages</div>
+        </div>
+        <div class="pstat">
+          <div class="pstat-accent"></div>
+          <span class="pstat-num">2.2B</span>
+          <div class="pstat-label">People worldwide have unaddressed vision impairment</div>
+        </div>
+        <div class="pstat">
+          <div class="pstat-accent"></div>
+          <span class="pstat-num">3s</span>
+          <div class="pstat-label">Is all it takes for ClarityMed AI to analyze your photo</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how" class="section">
+  <div class="section-inner">
+    <div class="how-header reveal">
+      <div class="section-eyebrow" style="justify-content:center;">The Process</div>
+      <h2 class="section-heading" style="text-align:center;">How it <em>works</em></h2>
+    </div>
+    <div class="flow-steps">
+      <div class="flow-step reveal">
+        <div class="flow-num">01</div>
+        <span class="flow-icon">🔐</span>
+        <div class="flow-title">Login</div>
+        <p class="flow-desc">Securely sign in to your personal diagnostic dashboard</p>
+      </div>
+      <div class="flow-step reveal d1">
+        <div class="flow-num">02</div>
+        <span class="flow-icon">🧍</span>
+        <div class="flow-title">Select Module</div>
+        <p class="flow-desc">Choose Skin, Oral, or Eye from the 3D body model interface</p>
+      </div>
+      <div class="flow-step reveal d2">
+        <div class="flow-num">03</div>
+        <span class="flow-icon">📍</span>
+        <div class="flow-title">Mark Location</div>
+        <p class="flow-desc">Click on the body model to pin the exact infection spot</p>
+      </div>
+      <div class="flow-step reveal d3">
+        <div class="flow-num">04</div>
+        <span class="flow-icon">📸</span>
+        <div class="flow-title">Upload Photo</div>
+        <p class="flow-desc">Take or upload a clear photo of the affected area</p>
+      </div>
+      <div class="flow-step reveal d4">
+        <div class="flow-num">05</div>
+        <span class="flow-icon">📄</span>
+        <div class="flow-title">Get Report</div>
+        <p class="flow-desc">Download full PDF with diagnosis, risk level, cost estimate &amp; hospitals</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MODULES DETAIL -->
+<section id="modules" class="section">
+  <div class="section-inner">
+    <div class="modules-header reveal">
+      <div class="section-eyebrow" style="justify-content:center;">Detection Modules</div>
+      <h2 class="section-heading" style="text-align:center;">Three modules.<br><em>One platform.</em></h2>
+    </div>
+
+    <!-- Skin -->
+    <div class="module-detail reveal">
+      <div class="mod-visual">
+        <div class="mod-orb skin-orb">
+          <div class="orb-ring"></div><div class="orb-ring"></div><div class="orb-ring"></div>
+          <span class="orb-emoji">🧴</span>
+        </div>
+      </div>
+      <div>
+        <div class="mod-number c1">Module 01 — Dermatology</div>
+        <h3 class="mod-title c1">Skin Disease<br><span>Detection</span></h3>
+        <p class="mod-desc">Upload a clear photo of the affected skin area using your smartphone camera. Our CNN model, trained on the ISIC dataset with 25,000+ images, identifies the condition and classifies risk as Low, Medium, or High.</p>
+        <div class="conditions-grid">
+          <div class="cond-tag c1">Melanoma</div><div class="cond-tag c1">Eczema</div>
+          <div class="cond-tag c1">Psoriasis</div><div class="cond-tag c1">Ringworm</div>
+          <div class="cond-tag c1">Vitiligo</div><div class="cond-tag c1">Acne Vulgaris</div>
+          <div class="cond-tag c1">Chickenpox</div><div class="cond-tag c1">Basal Cell</div>
+        </div>
+        <div class="mod-accuracy">
+          <span class="acc-val">94%</span>
+          <div class="acc-bar-wrap"><div class="acc-bar c1" data-width="94"></div></div>
+          <span class="acc-label">Model Accuracy</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Oral -->
+    <div class="module-detail reverse reveal">
+      <div class="mod-visual">
+        <div class="mod-orb oral-orb">
+          <div class="orb-ring"></div><div class="orb-ring"></div><div class="orb-ring"></div>
+          <span class="orb-emoji">👄</span>
+        </div>
+      </div>
+      <div>
+        <div class="mod-number c2">Module 02 — Oral &amp; Dental</div>
+        <h3 class="mod-title c2">Oral Health<br><span>Detection</span></h3>
+        <p class="mod-desc">Open your mouth and take a photo. Our model analyzes tongue texture, gum color, tooth condition, and visible oral tissue to detect a range of conditions — from simple ulcers to early signs of oral cancer.</p>
+        <div class="conditions-grid">
+          <div class="cond-tag c2">Oral Cancer</div><div class="cond-tag c2">Mouth Ulcer</div>
+          <div class="cond-tag c2">Oral Thrush</div><div class="cond-tag c2">Gum Disease</div>
+          <div class="cond-tag c2">Tongue Infection</div><div class="cond-tag c2">Tooth Decay</div>
+          <div class="cond-tag c2">Dental Abscess</div><div class="cond-tag c2">Geographic Tongue</div>
+        </div>
+        <div class="mod-accuracy">
+          <span class="acc-val">91%</span>
+          <div class="acc-bar-wrap"><div class="acc-bar c2" data-width="91"></div></div>
+          <span class="acc-label">Model Accuracy</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Eye -->
+    <div class="module-detail reveal">
+      <div class="mod-visual">
+        <div class="eye-img-wrap">
+          <img src="/static/images/eye_disease.png" alt="Anatomical illustration of the human eye for disease detection" class="eye-module-img">
+          <div class="eye-img-glow"></div>
+        </div>
+      </div>
+      <div>
+        <div class="mod-number c3">Module 03 — Ophthalmology</div>
+        <h3 class="mod-title c3">Eye Disease<br><span>Detection</span></h3>
+        <p class="mod-desc">Take a close-up photo of your eye using your phone's front camera. The model analyzes redness, cloudiness, pupil shape, and visible eye structures to detect conditions ranging from common infections to serious diseases like glaucoma.</p>
+        <div class="conditions-grid">
+          <div class="cond-tag c3">Conjunctivitis</div><div class="cond-tag c3">Cataracts</div>
+          <div class="cond-tag c3">Glaucoma</div><div class="cond-tag c3">Diabetic Retinopathy</div>
+          <div class="cond-tag c3">Stye (Hordeolum)</div><div class="cond-tag c3">Dry Eye Syndrome</div>
+        </div>
+        <div class="mod-accuracy">
+          <span class="acc-val">93%</span>
+          <div class="acc-bar-wrap"><div class="acc-bar c3" data-width="93"></div></div>
+          <span class="acc-label">Model Accuracy</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRIVACY -->
+<section id="privacy" class="section">
+  <div class="section-inner">
+    <div class="privacy-grid">
+      <div class="reveal">
+        <div class="section-eyebrow">Privacy First</div>
+        <h2 class="section-heading">Your image.<br><em>Never stored.</em></h2>
+        <p class="section-body" style="margin-bottom:20px;">
+          Medical images are deeply personal. ClarityMed AI is built with a
+          privacy-first architecture — your photos are processed entirely in
+          server memory and discarded immediately after analysis.
+        </p>
+        <p class="section-body">
+          No image is ever written to disk, stored in a database, logged,
+          or accessible to any human. Only the diagnosis result is saved
+          to generate your report.
+        </p>
+      </div>
+      <div class="privacy-cards reveal d1">
+        <div class="priv-card">
+          <div class="priv-icon">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4A9EFF" stroke-width="1.3" stroke-linecap="round">
+              <path d="M9 1L2 4v5.5C2 13.5 5 16.5 9 17c4-0.5 7-3.5 7-7.5V4L9 1z"/>
+              <polyline points="6 9 8 11 12 7"/>
+            </svg>
+          </div>
+          <div>
+            <div class="priv-title">In-memory processing only</div>
+            <div class="priv-text">Images are loaded into RAM, analyzed, and immediately garbage collected. Never written to disk.</div>
+          </div>
+        </div>
+        <div class="priv-card">
+          <div class="priv-icon">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4A9EFF" stroke-width="1.3" stroke-linecap="round">
+              <rect x="3" y="8" width="12" height="9" rx="2"/><path d="M6 8V5a3 3 0 016 0v3"/>
+            </svg>
+          </div>
+          <div>
+            <div class="priv-title">Zero image storage</div>
+            <div class="priv-text">No photos are stored in the database. Only anonymized diagnosis results and report data are saved.</div>
+          </div>
+        </div>
+        <div class="priv-card">
+          <div class="priv-icon">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4A9EFF" stroke-width="1.3" stroke-linecap="round">
+              <circle cx="9" cy="9" r="7"/><line x1="9" y1="6" x2="9" y2="9"/><line x1="9" y1="12" x2="9.01" y2="12"/>
+            </svg>
+          </div>
+          <div>
+            <div class="priv-title">No third-party sharing</div>
+            <div class="priv-text">Your data never leaves the server. No analytics, no ads, no third-party services receive your information.</div>
+          </div>
+        </div>
+        <div class="priv-card">
+          <div class="priv-icon">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4A9EFF" stroke-width="1.3" stroke-linecap="round">
+              <path d="M1 4l8 5 8-5"/><rect x="1" y="4" width="16" height="12" rx="2"/>
+            </svg>
+          </div>
+          <div>
+            <div class="priv-title">Report only output</div>
+            <div class="priv-text">Only the text-based report is generated and available for download. Your photo is not part of the PDF.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section id="tech" class="section">
+  <div class="section-inner">
+    <div class="tech-header reveal">
+      <div class="section-eyebrow" style="justify-content:center;">Under the Hood</div>
+      <h2 class="section-heading" style="text-align:center;">Built with <em>precision</em></h2>
+    </div>
+    <div class="tech-grid">
+      <div class="tech-card reveal"><span class="tech-emoji">🐍</span><div class="tech-name">Python 3.11</div><div class="tech-role">Core Language</div></div>
+      <div class="tech-card reveal d1"><span class="tech-emoji">🧠</span><div class="tech-name">TensorFlow / Keras</div><div class="tech-role">CNN Deep Learning</div></div>
+      <div class="tech-card reveal d2"><span class="tech-emoji">🌐</span><div class="tech-name">Flask</div><div class="tech-role">Backend Server</div></div>
+      <div class="tech-card reveal d3"><span class="tech-emoji">🗄️</span><div class="tech-name">MySQL</div><div class="tech-role">Database</div></div>
+      <div class="tech-card reveal"><span class="tech-emoji">🎨</span><div class="tech-name">Three.js</div><div class="tech-role">3D Body Model</div></div>
+      <div class="tech-card reveal d1"><span class="tech-emoji">📄</span><div class="tech-name">jsPDF</div><div class="tech-role">Report Generation</div></div>
+      <div class="tech-card reveal d2"><span class="tech-emoji">🔐</span><div class="tech-name">Flask-Login</div><div class="tech-role">Authentication</div></div>
+      <div class="tech-card reveal d3"><span class="tech-emoji">📊</span><div class="tech-name">ISIC + ODIR</div><div class="tech-role">Training Datasets</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- TEAM -->
+<section id="team" class="section">
+  <div class="section-inner">
+    <div class="team-header reveal">
+      <div class="section-eyebrow" style="justify-content:center;">The Developer</div>
+      <h2 class="section-heading" style="text-align:center;">Built by <em>Pavan</em></h2>
+    </div>
+    <div class="team-grid">
+      <div class="team-card reveal">
+        <div class="team-avatar">👨‍💻</div>
+        <div class="team-name">Pavan</div>
+        <div class="team-id">Malnad College of Engineering, Hassan</div>
+        <div class="team-role">Full Stack Developer — AI / ML · Backend · Frontend</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-inner reveal">
+    <h2 class="cta-title">Ready to <em>diagnose</em><br>smarter?</h2>
+    <p class="cta-sub">Upload a photo. Get an AI-powered diagnosis in 3 seconds.<br>No clinic. No waiting. No cost.</p>
+    <a href="/login" class="cta-btn">
+      Launch ClarityMed AI
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 7h10M8 3l4 4-4 4"/></svg>
+    </a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">ClarityMed AI</div>
+  <div class="footer-text">
+    Malnad College of Engineering, Hassan — Dept of CS&amp;BS<br>
+    Main Project (23CB605) — 2026<br>
+    <span style="opacity:0.5;font-size:0.52rem;">For screening purposes only. Not a substitute for professional medical advice.</span>
+  </div>
+  <div class="footer-right">MCE Hassan</div>
+</footer>
+
+<script>
+// Cursor
+const cursor=document.getElementById('cursor'),ring=document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px';});
+(function ar(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(ar);})();
+document.querySelectorAll('a,button,.module-card,.team-card,.tech-card,.priv-card,.pstat').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cursor.style.width='16px';cursor.style.height='16px';ring.style.width='44px';ring.style.height='44px';});
+  el.addEventListener('mouseleave',()=>{cursor.style.width='8px';cursor.style.height='8px';ring.style.width='32px';ring.style.height='32px';});
+});
+
+// Scroll reveal
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('visible');
+      const bar=e.target.querySelector('.acc-bar');
+      if(bar) setTimeout(()=>{ bar.style.width=bar.dataset.width+'%'; },300);
+      obs.unobserve(e.target);
+    }
+  });
+},{threshold:0.12});
+document.querySelectorAll('.reveal').forEach(r=>obs.observe(r));
+
+// Nav active on scroll
+const sections=document.querySelectorAll('section[id]');
+const navLinks=document.querySelectorAll('.nav-links a');
+window.addEventListener('scroll',()=>{
+  let cur='';
+  sections.forEach(s=>{ if(window.scrollY>=s.offsetTop-200) cur=s.id; });
+  navLinks.forEach(a=>{ a.classList.toggle('active',a.getAttribute('href')==='#'+cur); });
+});
+</script>
+</body>
+</html>

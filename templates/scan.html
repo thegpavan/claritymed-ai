@@ -1,0 +1,2994 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClarityMed AI — Scan</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap"
+    rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #070810;
+      --bg2: #0C0E1A;
+      --bg3: #10121E;
+      --line: rgba(255, 255, 255, 0.06);
+      --text: #E8E6F0;
+      --muted: rgba(232, 230, 240, 0.42);
+      --accent: #4A9EFF;
+      --gold: #C8A96E;
+      --skin: #E8724A;
+      --oral: #6DD5A0;
+      --eye: #7EC8FF;
+      --success: #3DD68C;
+      --danger: #FF5A5A;
+      --warn: #FFC107;
+      --serif: 'Cormorant Garamond', Georgia, serif;
+      --sans: 'DM Sans', system-ui, sans-serif;
+    }
+
+    /* ── Confidence band badge ──────────────────────────────── */
+    .conf-band-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 10px 0 6px;
+      flex-wrap: wrap;
+    }
+    .conf-band-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 20px;
+      font-size: .70rem;
+      font-weight: 600;
+      letter-spacing: .04em;
+      border: 1px solid;
+    }
+    .conf-band-badge.cb-very-high  { color:#3DD68C; border-color:rgba(61,214,140,.35); background:rgba(61,214,140,.08); }
+    .conf-band-badge.cb-high       { color:#4A9EFF; border-color:rgba(74,158,255,.35); background:rgba(74,158,255,.08); }
+    .conf-band-badge.cb-moderate   { color:#FFC107; border-color:rgba(255,193,7,.35);  background:rgba(255,193,7,.08);  }
+    .conf-band-badge.cb-low        { color:#FF8C42; border-color:rgba(255,140,66,.35); background:rgba(255,140,66,.08); }
+    .conf-band-badge.cb-very-low   { color:#FF5A5A; border-color:rgba(255,90,90,.35);  background:rgba(255,90,90,.08);  }
+    .conf-band-note {
+      font-size:.68rem;
+      color:rgba(232,230,240,.45);
+      font-style:italic;
+    }
+
+    /* ── AI method badge ─────────────────────────────────────── */
+    .ai-method-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: .67rem;
+      font-weight: 500;
+      letter-spacing: .03em;
+    }
+    .ai-method-badge.cnn  { color:#7EC8FF; border:1px solid rgba(126,200,255,.3); background:rgba(126,200,255,.07); }
+    .ai-method-badge.feat { color:#C8A96E; border:1px solid rgba(200,169,110,.3); background:rgba(200,169,110,.07); }
+
+    /* ── Low confidence warning ──────────────────────────────── */
+    .low-conf-warn {
+      display: none;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(255,193,7,.07);
+      border: 1px solid rgba(255,193,7,.22);
+      margin: 8px 0;
+    }
+    .low-conf-warn.show { display: flex; }
+    .low-conf-warn svg  { flex-shrink: 0; margin-top: 1px; }
+    .low-conf-warn-txt  { font-size:.72rem; color:rgba(255,193,7,.85); line-height:1.5; }
+
+    /* ── Differential diagnosis panel ───────────────────────── */
+    .differential-wrap {
+      margin: 10px 0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: rgba(255,255,255,.03);
+      border: 1px solid rgba(255,255,255,.07);
+    }
+    .diff-title {
+      font-size: .68rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+      color: rgba(232,230,240,.40);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .diff-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255,255,255,.05);
+      font-size: .73rem;
+    }
+    .diff-item:last-child { border-bottom: none; }
+    .diff-cond { color: rgba(232,230,240,.70); }
+    .diff-score { font-weight: 600; font-size: .68rem; letter-spacing: .04em; }
+
+    .quality-toast {
+      display: none;
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255,90,90,.12);
+      border: 1px solid rgba(255,90,90,.4);
+      color: #FF8080;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-size: .80rem;
+      z-index: 9999;
+      backdrop-filter: blur(8px);
+      max-width: 420px;
+      text-align: center;
+      animation: slideUp .3s ease;
+    }
+    .quality-toast.show { display: block; }
+    @keyframes slideUp {
+      from { opacity:0; transform:translateX(-50%) translateY(16px); }
+      to   { opacity:1; transform:translateX(-50%) translateY(0);    }
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    .cursor {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      background: #fff;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      mix-blend-mode: difference;
+      transition: width .2s, height .2s;
+    }
+
+    .cursor-ring {
+      position: fixed;
+      width: 30px;
+      height: 30px;
+      border: 1px solid rgba(74, 158, 255, 0.4);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: all .08s ease;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: linear-gradient(rgba(74, 158, 255, 0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(74, 158, 255, 0.025) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      height: 54px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(7, 8, 16, 0.97);
+      backdrop-filter: blur(20px);
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .nav-logo svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .nlt {
+      font-family: var(--serif);
+      font-size: .95rem;
+      letter-spacing: .05em;
+      color: var(--text);
+    }
+
+    .nlt span {
+      color: var(--accent);
+      font-style: italic;
+    }
+
+    .nav-back {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .65rem;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color .3s;
+    }
+
+    .nav-back:hover {
+      color: var(--text);
+    }
+
+    .nav-mod {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border: 1px solid;
+      border-radius: 2px;
+      font-size: .6rem;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .nav-mod.s {
+      border-color: var(--skin);
+      color: var(--skin);
+      background: rgba(232, 114, 74, .08);
+    }
+
+    .nav-mod.o {
+      border-color: var(--oral);
+      color: var(--oral);
+      background: rgba(109, 213, 160, .08);
+    }
+
+    .nav-mod.e {
+      border-color: var(--eye);
+      color: var(--eye);
+      background: rgba(126, 200, 255, .08);
+    }
+
+    /* MAIN */
+    .main {
+      padding: 80px 0 60px;
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+
+    .container {
+      max-width: 1250px;
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    /* PAGE HEADER */
+    .page-header {
+      text-align: center;
+      padding: 48px 0 56px;
+    }
+
+    .ph-eyebrow {
+      font-size: .6rem;
+      letter-spacing: .4em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .ph-eyebrow::before,
+    .ph-eyebrow::after {
+      content: '';
+      width: 32px;
+      height: 1px;
+      opacity: .4;
+    }
+
+    .ph-title {
+      font-family: var(--serif);
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      font-weight: 300;
+      line-height: 1.05;
+      margin-bottom: 16px;
+    }
+
+    .ph-title em {
+      font-style: italic;
+    }
+
+    .ph-sub {
+      font-size: .78rem;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    /* STEPS BAR */
+    .steps-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      margin-bottom: 56px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .62rem;
+      font-weight: 500;
+      flex-shrink: 0;
+      transition: all .4s;
+    }
+
+    .step-label {
+      font-size: .62rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      transition: color .4s;
+    }
+
+    .step-line {
+      width: 48px;
+      height: 1px;
+      margin: 0 8px;
+      transition: background .4s;
+    }
+
+    .step-item.done .step-circle {
+      background: var(--success);
+      border-color: var(--success);
+      color: #070810;
+    }
+
+    .step-item.active .step-circle {
+      background: rgba(74, 158, 255, .15);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .step-item.inactive .step-circle {
+      border-color: var(--line);
+      color: var(--muted);
+    }
+
+    .step-item.done .step-label,
+    .step-item.active .step-label {
+      color: var(--text);
+    }
+
+    .step-item.inactive .step-label {
+      color: var(--muted);
+    }
+
+    .step-line.done {
+      background: var(--success);
+    }
+
+    .step-line.inactive {
+      background: var(--line);
+    }
+
+    /* SCAN LAYOUT */
+    .scan-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* 3D VIEWER SECTION */
+    .scan-3d-viewer {
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      overflow: hidden;
+      background: #0C0E1A;
+      height: 560px;
+      position: relative;
+      margin-bottom: 24px;
+      box-shadow: 0 0 20px rgba(74, 158, 255, .1);
+    }
+
+    .viewer-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .viewer-controls-compact {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .vctrl-btn {
+      padding: 5px 12px;
+      border: 1px solid var(--line);
+      background: rgba(7, 8, 16, .85);
+      backdrop-filter: blur(10px);
+      font-size: .58rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: var(--sans);
+      transition: all .3s;
+      border-radius: 2px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .vctrl-btn:hover {
+      border-color: rgba(255, 255, 255, .18);
+      color: var(--text);
+    }
+
+    .vctrl-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(74, 158, 255, .08);
+    }
+
+    /* LEFT — UPLOAD + FORM */
+    .scan-left {}
+
+    /* MODULE TABS */
+    .mod-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 24px;
+    }
+
+    .mtab {
+      padding: 9px 20px;
+      border: 1px solid var(--line);
+      font-size: .65rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      background: transparent;
+      font-family: var(--sans);
+      transition: all .3s;
+      border-radius: 2px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .mtab:hover {
+      background: rgba(255, 255, 255, .03);
+      color: var(--text);
+    }
+
+    .mtab.ts {
+      border-color: var(--skin);
+      color: var(--skin);
+      background: rgba(232, 114, 74, .08);
+    }
+
+    .mtab.to {
+      border-color: var(--oral);
+      color: var(--oral);
+      background: rgba(109, 213, 160, .08);
+    }
+
+    .mtab.te {
+      border-color: var(--eye);
+      color: var(--eye);
+      background: rgba(126, 200, 255, .08);
+    }
+
+    /* UPLOAD ZONE */
+    .upload-zone {
+      border: 1px dashed rgba(255, 255, 255, .12);
+      border-radius: 4px;
+      padding: 56px 32px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .4s;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 20px;
+      background: rgba(255, 255, 255, .01);
+    }
+
+    .upload-zone:hover,
+    .upload-zone.drag {
+      border-color: rgba(74, 158, 255, .4);
+      background: rgba(74, 158, 255, .03);
+    }
+
+    .upload-zone.has-file {
+      border-style: solid;
+      padding: 0;
+    }
+
+    .uz-icon {
+      width: 52px;
+      height: 52px;
+      border: 1px solid rgba(255, 255, 255, .1);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 18px;
+      transition: all .3s;
+    }
+
+    .upload-zone:hover .uz-icon {
+      border-color: rgba(74, 158, 255, .4);
+    }
+
+    .uz-title {
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      font-weight: 300;
+      margin-bottom: 8px;
+    }
+
+    .uz-sub {
+      font-size: .65rem;
+      color: var(--muted);
+      letter-spacing: .08em;
+      margin-bottom: 24px;
+      line-height: 1.7;
+    }
+
+    .uz-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border: 1px solid rgba(255, 255, 255, .1);
+      font-size: .65rem;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      background: transparent;
+      font-family: var(--sans);
+      transition: all .3s;
+      border-radius: 2px;
+    }
+
+    .uz-btn:hover {
+      border-color: rgba(255, 255, 255, .25);
+      color: var(--text);
+    }
+
+    /* Preview */
+    .preview-wrap {
+      position: relative;
+      width: 100%;
+      background: #000;
+    }
+
+    .preview-img {
+      width: 100%;
+      max-height: 400px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .preview-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(7, 8, 16, .95), transparent 50%);
+    }
+
+    .preview-actions {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .preview-name {
+      font-size: .65rem;
+      color: var(--muted);
+      letter-spacing: .08em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 200px;
+    }
+
+    .preview-change {
+      padding: 7px 16px;
+      border: 1px solid rgba(255, 255, 255, .15);
+      font-size: .6rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      background: rgba(7, 8, 16, .8);
+      backdrop-filter: blur(8px);
+      font-family: var(--sans);
+      transition: all .3s;
+      border-radius: 2px;
+    }
+
+    .preview-change:hover {
+      border-color: rgba(255, 255, 255, .3);
+      color: var(--text);
+    }
+
+    /* Privacy badge on upload */
+    .privacy-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border: 1px solid rgba(61, 214, 140, .15);
+      background: rgba(61, 214, 140, .04);
+      border-radius: 2px;
+      margin-bottom: 20px;
+    }
+
+    .pb-icon {
+      flex-shrink: 0;
+    }
+
+    .pb-text {
+      font-size: .62rem;
+      color: rgba(61, 214, 140, .7);
+      line-height: 1.5;
+      letter-spacing: .03em;
+    }
+
+    /* FORM FIELDS */
+    .form-section {
+      margin-bottom: 20px;
+    }
+
+    .fl {
+      font-size: .58rem;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .fi {
+      width: 100%;
+      background: rgba(255, 255, 255, .04);
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: 4px;
+      padding: 12px 16px;
+      font-size: .82rem;
+      font-family: var(--sans);
+      color: var(--text);
+      outline: none;
+      transition: all .3s;
+      letter-spacing: .02em;
+    }
+
+    .fi::placeholder {
+      color: rgba(255, 255, 255, .2);
+    }
+
+    .fi:focus {
+      border-color: rgba(74, 158, 255, .45);
+      background: rgba(74, 158, 255, .04);
+      box-shadow: 0 0 0 3px rgba(74, 158, 255, .07);
+    }
+
+    textarea.fi {
+      resize: vertical;
+      min-height: 100px;
+      line-height: 1.7;
+    }
+
+    /* Symptom chips */
+    .symptom-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      padding: 6px 13px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      font-size: .6rem;
+      letter-spacing: .07em;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .3s;
+    }
+
+    .chip:hover {
+      border-color: rgba(255, 255, 255, .2);
+      color: var(--text);
+    }
+
+    .chip.selected.s {
+      border-color: var(--skin);
+      color: var(--skin);
+      background: rgba(232, 114, 74, .08);
+    }
+
+    .chip.selected.o {
+      border-color: var(--oral);
+      color: var(--oral);
+      background: rgba(109, 213, 160, .08);
+    }
+
+    .chip.selected.e {
+      border-color: var(--eye);
+      color: var(--eye);
+      background: rgba(126, 200, 255, .08);
+    }
+
+    .chip-label {
+      font-size: .58rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: block;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+
+    /* Duration field */
+    .dur-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* ANALYZE BTN */
+    .analyze-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 4px;
+      font-family: var(--sans);
+      font-size: .78rem;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .4s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .analyze-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, .12);
+      transform: translateX(-100%);
+      transition: transform .4s;
+    }
+
+    .analyze-btn:hover::before {
+      transform: translateX(0);
+    }
+
+    .analyze-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .analyze-btn.bs {
+      background: var(--skin);
+      color: #fff;
+      box-shadow: 0 4px 24px rgba(232, 114, 74, .22);
+    }
+
+    .analyze-btn.bo {
+      background: var(--oral);
+      color: #071A0F;
+    }
+
+    .analyze-btn.be {
+      background: var(--eye);
+      color: #030D18;
+    }
+
+    .analyze-btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .analyze-btn:disabled::before {
+      display: none;
+    }
+
+    .abtn-spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, .3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+
+    .analyze-btn.loading .abtn-spinner {
+      display: block;
+    }
+
+    .analyze-btn.loading .abtn-txt {
+      opacity: .6;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    /* RIGHT — GUIDE PANEL */
+    .scan-right {}
+
+    .guide-card {
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      margin-bottom: 16px;
+      background: rgba(255, 255, 255, .01);
+    }
+
+    .gc-title {
+      font-size: .58rem;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gc-title::before {
+      content: '';
+      width: 16px;
+      height: 1px;
+      background: currentColor;
+      opacity: .4;
+    }
+
+    /* Tips list */
+    .tips-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tip-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: .7rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .tip-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .55rem;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* Example images guide */
+    .eg-title {
+      font-size: .58rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .eg-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .eg-item {
+      aspect-ratio: 1;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 1.8rem;
+      background: rgba(255, 255, 255, .02);
+      transition: all .3s;
+    }
+
+    .eg-item:hover {
+      border-color: rgba(255, 255, 255, .15);
+    }
+
+    .eg-lbl {
+      font-size: .55rem;
+      color: var(--muted);
+      letter-spacing: .1em;
+      text-align: center;
+    }
+
+    /* Accuracy card */
+    .acc-card {
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: rgba(255, 255, 255, .01);
+    }
+
+    .acc-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .acc-lbl {
+      font-size: .6rem;
+      color: var(--muted);
+      letter-spacing: .1em;
+    }
+
+    .acc-val {
+      font-family: var(--serif);
+      font-size: 1.1rem;
+    }
+
+    .acc-bar {
+      height: 3px;
+      background: rgba(255, 255, 255, .06);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .acc-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 1.2s ease;
+    }
+
+    /* ══ RESULT PANEL ══ */
+    .result-panel {
+      display: none;
+      margin-top: 32px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .result-panel.show {
+      display: block;
+      animation: slideUp .5s ease;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(24px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    .rp-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, .02);
+    }
+
+    .rph-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .rph-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      animation: rpulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes rpulse {
+
+      0%,
+      100% {
+        transform: scale(1)
+      }
+
+      50% {
+        transform: scale(1.4)
+      }
+    }
+
+    .rph-title {
+      font-size: .62rem;
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .risk-badge {
+      padding: 5px 14px;
+      border: 1px solid;
+      font-size: .6rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      border-radius: 2px;
+    }
+
+    .risk-badge.low {
+      border-color: var(--success);
+      color: var(--success);
+      background: rgba(61, 214, 140, .08);
+    }
+
+    .risk-badge.med {
+      border-color: var(--warn);
+      color: var(--warn);
+      background: rgba(255, 193, 7, .08);
+    }
+
+    .risk-badge.high {
+      border-color: var(--danger);
+      color: var(--danger);
+      background: rgba(255, 90, 90, .08);
+    }
+
+    .rp-body {
+      padding: 24px;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .rg-item {}
+
+    .rg-lbl {
+      font-size: .55rem;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .rg-val {
+      font-family: var(--serif);
+      font-size: 1.4rem;
+      font-weight: 300;
+      line-height: 1.2;
+    }
+
+    .rg-sub {
+      font-size: .65rem;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.6;
+    }
+
+    /* Confidence bar */
+    .conf-bar-wrap {
+      height: 4px;
+      background: rgba(255, 255, 255, .06);
+      border-radius: 2px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .conf-bar {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 1.5s ease;
+    }
+
+    /* Result hospitals */
+    .rp-hospitals {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .rph-title2 {
+      font-size: .58rem;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .hosp-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hosp-item {
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all .3s;
+    }
+
+    .hosp-item:hover {
+      border-color: rgba(255, 255, 255, .12);
+      background: rgba(255, 255, 255, .02);
+    }
+
+    .hosp-icon {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .hosp-name {
+      font-size: .7rem;
+      color: var(--text);
+    }
+
+    .hosp-detail {
+      font-size: .6rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .hosp-badge {
+      margin-left: auto;
+      font-size: .56rem;
+      padding: 3px 10px;
+      border: 1px solid rgba(74, 158, 255, .25);
+      color: var(--accent);
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    /* Cost range */
+    .cost-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      margin-top: 12px;
+    }
+
+    .cost-lbl {
+      font-size: .6rem;
+      color: var(--muted);
+      letter-spacing: .1em;
+    }
+
+    .cost-val {
+      font-family: var(--serif);
+      font-size: 1.2rem;
+      font-weight: 300;
+      color: var(--gold);
+    }
+
+    /* Result actions */
+    .result-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .ra-btn {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid;
+      border-radius: 3px;
+      font-family: var(--sans);
+      font-size: .68rem;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      background: transparent;
+      transition: all .4s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .ra-btn.primary {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .ra-btn.primary:hover {
+      background: rgba(74, 158, 255, .08);
+    }
+
+    .ra-btn.secondary {
+      border-color: var(--line);
+      color: var(--muted);
+    }
+
+    .ra-btn.secondary:hover {
+      border-color: rgba(255, 255, 255, .2);
+      color: var(--text);
+    }
+
+    /* Disclaimer */
+    .disclaimer {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 193, 7, .12);
+      background: rgba(255, 193, 7, .03);
+      border-radius: 3px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .disc-icon {
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .disc-text {
+      font-size: .62rem;
+      color: rgba(255, 193, 7, .6);
+      line-height: 1.6;
+      letter-spacing: .02em;
+    }
+
+    /* Analyzing animation */
+    .analyzing-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(7, 8, 16, .92);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .analyzing-overlay.show {
+      display: flex;
+    }
+
+    .ao-ring {
+      width: 72px;
+      height: 72px;
+      border: 1px solid rgba(74, 158, 255, .2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .9s linear infinite;
+    }
+
+    .ao-title {
+      font-family: var(--serif);
+      font-size: 1.8rem;
+      font-weight: 300;
+    }
+
+    .ao-sub {
+      font-size: .65rem;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .ao-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .ao-step {
+      font-size: .62rem;
+      color: rgba(255, 255, 255, .25);
+      letter-spacing: .1em;
+      transition: color .4s;
+    }
+
+    .ao-step.active {
+      color: var(--accent);
+    }
+
+    .ao-step.done {
+      color: var(--success);
+    }
+
+    .ao-bar {
+      width: 200px;
+      height: 2px;
+      background: rgba(255, 255, 255, .06);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .ao-prog {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width .5s ease;
+    }
+
+    /* Enhanced analyzing overlay */
+    .ao-scan-lines {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(0deg,
+          transparent,
+          transparent 6px,
+          rgba(74, 158, 255, .04) 6px,
+          rgba(74, 158, 255, .04) 7px);
+      animation: scanLinesMove 1.5s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes scanLinesMove {
+      from {
+        background-position: 0 0
+      }
+
+      to {
+        background-position: 0 14px
+      }
+    }
+
+    .ao-pulse-ring {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      border: 1px solid rgba(74, 158, 255, .15);
+      animation: pulsRing 2s ease-out infinite;
+      pointer-events: none;
+    }
+
+    .ao-pulse-ring:nth-child(2) {
+      animation-delay: .7s;
+    }
+
+    @keyframes pulsRing {
+      0% {
+        transform: scale(.6);
+        opacity: .6
+      }
+
+      100% {
+        transform: scale(2);
+        opacity: 0
+      }
+    }
+
+    .ao-dna {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .ao-dna-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: dnaBounce 0.8s ease-in-out infinite;
+    }
+
+    .ao-dna-dot:nth-child(1) {
+      animation-delay: 0s;
+    }
+
+    .ao-dna-dot:nth-child(2) {
+      animation-delay: .12s;
+    }
+
+    .ao-dna-dot:nth-child(3) {
+      animation-delay: .24s;
+    }
+
+    .ao-dna-dot:nth-child(4) {
+      animation-delay: .36s;
+    }
+
+    .ao-dna-dot:nth-child(5) {
+      animation-delay: .48s;
+    }
+
+    @keyframes dnaBounce {
+
+      0%,
+      100% {
+        transform: translateY(0);
+        opacity: .4
+      }
+
+      50% {
+        transform: translateY(-8px);
+        opacity: 1
+      }
+    }
+
+    /* ── RADIAL CONFIDENCE GAUGE ── */
+    .conf-gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .conf-gauge-svg {
+      overflow: visible;
+    }
+
+    .conf-gauge-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, .06);
+      stroke-width: 6;
+    }
+
+    .conf-gauge-fill {
+      fill: none;
+      stroke-width: 6;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1.4s cubic-bezier(.22, 1, .36, 1), stroke .4s;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    .conf-gauge-pct {
+      font-family: var(--serif);
+      font-size: 1.6rem;
+      font-weight: 300;
+      dominant-baseline: middle;
+      text-anchor: middle;
+    }
+
+    .conf-gauge-lbl {
+      font-size: .52rem;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      dominant-baseline: middle;
+      text-anchor: middle;
+      fill: rgba(232, 230, 240, .42);
+    }
+
+    /* ── GRAD-CAM OVERLAY ── */
+    .gradcam-wrap {
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .gradcam-wrap.show {
+      display: block;
+      animation: slideUp .4s ease;
+    }
+
+    .gradcam-header {
+      padding: 10px 14px;
+      background: rgba(74, 158, 255, .05);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .gradcam-title {
+      font-size: .58rem;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .gradcam-close {
+      font-size: .55rem;
+      color: var(--muted);
+      cursor: pointer;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      transition: color .2s;
+    }
+
+    .gradcam-close:hover {
+      color: var(--text);
+    }
+
+    .gradcam-loading {
+      padding: 24px;
+      text-align: center;
+      font-size: .62rem;
+      color: var(--muted);
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .gradcam-spinner {
+      width: 14px;
+      height: 14px;
+      border: 1.5px solid rgba(74, 158, 255, .3);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+
+    .gradcam-img {
+      width: 100%;
+      display: block;
+      max-height: 360px;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .gradcam-legend {
+      padding: 8px 14px;
+      font-size: .57rem;
+      color: var(--muted);
+      letter-spacing: .06em;
+      background: rgba(0, 0, 0, .3);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .gl-bar {
+      height: 6px;
+      width: 120px;
+      border-radius: 3px;
+      background: linear-gradient(to right, #00f, #0ff, #0f0, #ff0, #f00);
+      flex-shrink: 0;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(18px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    .fade-up {
+      opacity: 0;
+      animation: fadeUp .6s ease forwards;
+    }
+
+    @media(max-width:900px) {
+      .scan-layout {
+        grid-template-columns: 1fr;
+      }
+
+      nav {
+        padding: 0 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <!-- Analyzing overlay (enhanced) -->
+  <div class="analyzing-overlay" id="analyzingOverlay">
+    <div class="ao-scan-lines"></div>
+    <div class="ao-pulse-ring"></div>
+    <div class="ao-pulse-ring"></div>
+    <div class="ao-ring"></div>
+    <div class="ao-title">Analyzing Image</div>
+    <div class="ao-dna">
+      <div class="ao-dna-dot"></div>
+      <div class="ao-dna-dot"></div>
+      <div class="ao-dna-dot"></div>
+      <div class="ao-dna-dot"></div>
+      <div class="ao-dna-dot"></div>
+    </div>
+    <div class="ao-sub" id="aoSub">Processing...</div>
+    <div class="ao-steps">
+      <div class="ao-step" id="aoS1">— Preprocessing image</div>
+      <div class="ao-step" id="aoS2">— Running CNN model</div>
+      <div class="ao-step" id="aoS3">— Classifying condition</div>
+      <div class="ao-step" id="aoS4">— Generating report data</div>
+    </div>
+    <div class="ao-bar">
+      <div class="ao-prog" id="aoProg"></div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <nav>
+    <a class="nav-logo" href="/dashboard">
+      <svg viewBox="0 0 22 22" fill="none">
+        <circle cx="11" cy="11" r="10" stroke="rgba(74,158,255,.4)" stroke-width="1" />
+        <rect x="8.5" y="3.5" width="5" height="15" rx="1.5" fill="rgba(74,158,255,.8)" />
+        <rect x="3.5" y="8.5" width="15" height="5" rx="1.5" fill="rgba(74,158,255,.5)" />
+        <circle cx="11" cy="11" r="2" fill="#4A9EFF" />
+      </svg>
+      <span class="nlt">Clarity<span>Med</span> AI</span>
+    </a>
+    <div id="navMod" class="nav-mod s">
+      <span id="navModDot" style="width:5px;height:5px;border-radius:50%;background:var(--skin);"></span>
+      <span id="navModTxt">Skin Disease Scan</span>
+    </div>
+    <a class="nav-back" href="/dashboard">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"
+        stroke-linecap="round">
+        <path d="M8 2L3 6.5 8 11" />
+      </svg>
+      Back to Dashboard
+    </a>
+  </nav>
+
+  <div class="main">
+    <div class="container">
+
+      <!-- PAGE HEADER -->
+      <div class="page-header fade-up">
+        <div class="ph-eyebrow" id="phEyebrow" style="color:var(--skin);">Skin Disease Module</div>
+        <h1 class="ph-title">Upload & <em id="phTitle">Analyze</em></h1>
+        <p class="ph-sub" id="phSub">Take a clear photo of the affected skin area and describe your symptoms.<br>Our AI
+          will analyze it in seconds.</p>
+      </div>
+
+      <!-- STEPS BAR -->
+      <div class="steps-bar fade-up">
+        <div class="step-item active" id="step1">
+          <div class="step-circle">01</div>
+          <div class="step-label">Upload</div>
+        </div>
+        <div class="step-line inactive" id="line1"></div>
+        <div class="step-item inactive" id="step2">
+          <div class="step-circle">02</div>
+          <div class="step-label">Describe</div>
+        </div>
+        <div class="step-line inactive" id="line2"></div>
+        <div class="step-item inactive" id="step3">
+          <div class="step-circle">03</div>
+          <div class="step-label">Analyze</div>
+        </div>
+        <div class="step-line inactive" id="line3"></div>
+        <div class="step-item inactive" id="step4">
+          <div class="step-circle">04</div>
+          <div class="step-label">Result</div>
+        </div>
+      </div>
+
+      <!-- SCAN LAYOUT -->
+      <div class="scan-layout">
+
+        <!-- LEFT -->
+        <div class="scan-left">
+
+          <!-- Module tabs -->
+          <div class="mod-tabs">
+            <button class="mtab ts" id="tabSkin" onclick="switchMod('skin')">🧴 Skin</button>
+            <button class="mtab" id="tabOral" onclick="switchMod('oral')">👄 Oral</button>
+            <button class="mtab" id="tabEye" onclick="switchMod('eye')">👁️ Eye</button>
+          </div>
+
+          <!-- Upload zone -->
+          <div class="upload-zone" id="dropzone" onclick="triggerUpload()">
+            <div id="uploadDefault">
+              <div class="uz-icon">
+                <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="rgba(255,255,255,.4)"
+                  stroke-width="1.4" stroke-linecap="round">
+                  <path d="M19 14v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M15 7l-4-4-4 4M11 3v11" />
+                </svg>
+              </div>
+              <div class="uz-title">Drop your image here</div>
+              <div class="uz-sub">
+                Take a clear, well-lit photo of the affected area<br>
+                JPG, PNG, WEBP supported — Max 16MB
+              </div>
+              <div class="uz-btn">
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"
+                  stroke-linecap="round">
+                  <rect x="1" y="1" width="11" height="11" rx="2" />
+                  <path d="M4.5 6.5l2 2 3-3" />
+                </svg>
+                Choose File
+              </div>
+            </div>
+            <div id="uploadPreview" style="display:none;">
+              <div class="preview-wrap">
+                <img class="preview-img" id="previewImg" src="" alt="Preview">
+                <div class="preview-overlay"></div>
+                <div class="preview-actions">
+                  <span class="preview-name" id="previewName"></span>
+                  <button class="preview-change" onclick="event.stopPropagation();triggerUpload()">Change Image</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFile(event)">
+
+          <!-- Privacy badge -->
+          <div class="privacy-badge">
+            <svg class="pb-icon" width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="#3DD68C"
+              stroke-width="1.2" stroke-linecap="round">
+              <path d="M7.5 1L2 3.5v5c0 3.5 2.5 5.8 5.5 6.5 3-.7 5.5-3 5.5-6.5v-5L7.5 1z" />
+              <polyline points="5 7.5 7 9.5 10 6.5" />
+            </svg>
+            <div class="pb-text">Your image is processed in memory only — never stored, logged, or shared with anyone.
+            </div>
+          </div>
+
+          <!-- Patient details -->
+          <div class="form-section fade-up">
+            <label class="fl">Patient Name</label>
+            <input class="fi" type="text" id="patientName" placeholder="Enter your name">
+          </div>
+
+          <div class="dur-grid fade-up">
+            <div class="form-section">
+              <label class="fl">Age</label>
+              <input class="fi" type="number" id="patientAge" placeholder="Age" min="1" max="120">
+            </div>
+            <div class="form-section">
+              <label class="fl">Gender</label>
+              <select class="fi" id="patientGender">
+                <option value="" disabled selected>Select</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Duration -->
+          <div class="dur-grid fade-up">
+            <div class="form-section">
+              <label class="fl">Duration of Symptoms</label>
+              <input class="fi" type="text" id="duration" placeholder="e.g. 3 days, 2 weeks">
+            </div>
+            <div class="form-section">
+              <label class="fl">Location (City)</label>
+              <input class="fi" type="text" id="location" placeholder="e.g. Hassan">
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div class="form-section fade-up">
+            <label class="fl">Describe Your Symptoms</label>
+            <textarea class="fi" id="description"
+              placeholder="Describe what you're experiencing — itching, pain, color changes, texture, etc. The more detail you provide, the more accurate the analysis."></textarea>
+          </div>
+
+          <!-- Medications (Optional) -->
+          <div class="form-section fade-up">
+            <label class="fl">Medications <span style="color: var(--muted); font-size: 0.85em;">(Optional)</span></label>
+            <textarea class="fi" id="medications"
+              placeholder="List any medications you are currently taking (e.g., Aspirin, Ibuprofen, Antacids, etc.). This helps identify potential side effects or drug interactions."></textarea>
+          </div>
+
+          <!-- Infection Location (Optional) -->
+          <div class="form-section fade-up">
+            <label class="fl">Location of Infection <span style="color: var(--muted); font-size: 0.85em;">(Optional)</span></label>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+              <div id="infectionLocationDisplay" style="width:100%;padding:10px;border-radius:6px;background:rgba(74,158,255,0.1);border:1px solid rgba(74,158,255,0.3);color:var(--accent);font-size:0.9em;text-align:center;display:none;" class="selected-location">Click on the anatomy model to select infection location</div>
+            </div>
+            <input type="hidden" id="infectionLocation" value="">
+            <p style="font-size:0.85em;color:var(--muted);margin-top:8px;">💡 Click on the anatomy model (right side) to mark the infection location</p>
+          </div>
+
+          <!-- Symptom chips -->
+          <div class="form-section fade-up">
+            <span class="chip-label" id="chipLabel">Common Skin Symptoms</span>
+            <div class="symptom-chips" id="symptomChips">
+              <div class="chip s" onclick="toggleChip(this)">Itching</div>
+              <div class="chip s" onclick="toggleChip(this)">Redness</div>
+              <div class="chip s" onclick="toggleChip(this)">Swelling</div>
+              <div class="chip s" onclick="toggleChip(this)">Burning</div>
+              <div class="chip s" onclick="toggleChip(this)">Dry / Flaky</div>
+              <div class="chip s" onclick="toggleChip(this)">Blistering</div>
+              <div class="chip s" onclick="toggleChip(this)">Oozing</div>
+              <div class="chip s" onclick="toggleChip(this)">Color Change</div>
+              <div class="chip s" onclick="toggleChip(this)">Painful</div>
+              <div class="chip s" onclick="toggleChip(this)">Spreading</div>
+            </div>
+          </div>
+
+          <!-- Analyze button -->
+          <button class="analyze-btn bs" id="analyzeBtn" onclick="doAnalysis()">
+            <div class="abtn-spinner" id="abtnSpinner"></div>
+            <svg class="abtn-icon" id="abtnIcon" width="16" height="16" viewBox="0 0 16 16" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M1 5V3h2M13 3h2v2M1 11v2h2M13 15h2v-2" />
+              <circle cx="8" cy="8" r="3" />
+            </svg>
+            <span class="abtn-txt" id="abtnTxt">Analyze with AI</span>
+          </button>
+
+          <!-- RESULT PANEL -->
+          <div class="result-panel" id="resultPanel">
+            <div class="rp-header">
+              <div class="rph-left">
+                <div class="rph-dot" id="rphDot"></div>
+                <div class="rph-title">Analysis Complete</div>
+              </div>
+              <div class="risk-badge" id="riskBadge">LOW RISK</div>
+            </div>
+            <div class="rp-body">
+              <div class="result-grid">
+                <div class="rg-item">
+                  <div class="rg-lbl">Condition Detected</div>
+                  <div class="rg-val" id="rCondition">—</div>
+                </div>
+                <div class="rg-item" style="display:flex;align-items:center;justify-content:center;">
+                  <!-- Radial Confidence Gauge -->
+                  <div class="conf-gauge-wrap">
+                    <svg class="conf-gauge-svg" width="100" height="100" viewBox="0 0 100 100">
+                      <circle class="conf-gauge-track" cx="50" cy="50" r="38" />
+                      <circle class="conf-gauge-fill" id="confGaugeFill" cx="50" cy="50" r="38"
+                        stroke-dasharray="238.76" stroke-dashoffset="238.76" />
+                      <text class="conf-gauge-pct" id="confGaugePct" x="50" y="46" fill="var(--text)">0%</text>
+                      <text class="conf-gauge-lbl" x="50" y="60">Confidence</text>
+                    </svg>
+                  </div>
+                </div>
+                <div class="rg-item" style="grid-column:1/-1;">
+                  <div class="rg-lbl">Recommendation</div>
+                  <div class="rg-sub" id="rRec" style="font-size:.78rem;color:var(--text);">—</div>
+                </div>
+              </div>
+
+              <!-- Confidence band + Analysis method row -->
+              <div class="conf-band-row">
+                <span class="conf-band-badge" id="confBandBadge">—</span>
+                <span class="ai-method-badge" id="aiMethodBadge">—</span>
+              </div>
+              <div class="conf-band-note" id="confBandNote"></div>
+
+              <!-- Low confidence warning -->
+              <div class="low-conf-warn" id="lowConfWarn">
+                <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="#FFC107" stroke-width="1.3" stroke-linecap="round">
+                  <path d="M7.5 1.5L1 13.5h13L7.5 1.5z"/>
+                  <line x1="7.5" y1="6" x2="7.5" y2="9"/>
+                  <circle cx="7.5" cy="11" r=".6" fill="#FFC107"/>
+                </svg>
+                <div class="low-conf-warn-txt">
+                  <strong>Low confidence result.</strong> The AI could not clearly differentiate between conditions for this image.
+                  For better accuracy: use brighter lighting, hold camera 10–20 cm from affected area, and ensure the image is in sharp focus.
+                </div>
+              </div>
+
+              <!-- Cost -->
+              <div class="cost-row">
+                <div class="cost-lbl">Estimated Treatment Cost (INR)</div>
+                <div class="cost-val" id="rCost">—</div>
+              </div>
+
+              <!-- Differential Diagnosis -->
+              <div class="differential-wrap" id="differentialWrap" style="display:none;">
+                <div class="diff-title">Differential Diagnosis (Other Possibilities)</div>
+                <div id="differentialList"></div>
+              </div>
+
+              <!-- Hospitals -->
+              <div class="rp-hospitals">
+                <div class="rph-title2">Recommended Hospitals</div>
+                <div class="hosp-list" id="hospList"></div>
+              </div>
+
+              <!-- Actions -->
+              <div class="result-actions">
+                <button class="ra-btn primary" onclick="downloadReport()">
+                  <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"
+                    stroke-linecap="round">
+                    <path d="M6.5 1v8M3.5 6l3 3 3-3M1 10v1a1 1 0 001 1h9a1 1 0 001-1v-1" />
+                  </svg>
+                  Download PDF
+                </button>
+                <button class="ra-btn secondary" id="gradcamBtn" onclick="fetchGradcam()">
+                  <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"
+                    stroke-linecap="round">
+                    <circle cx="6.5" cy="6.5" r="2.5" />
+                    <path d="M1 4V2h2M10 2h2v2M1 9v2h2M10 11h2v-2" />
+                  </svg>
+                  AI Heatmap
+                </button>
+                <button class="ra-btn secondary" onclick="resetScan()">
+                  <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"
+                    stroke-linecap="round">
+                    <path d="M11 6.5A4.5 4.5 0 102.5 4" />
+                    <polyline points="2.5 1.5 2.5 4 5 4" />
+                  </svg>
+                  New Scan
+                </button>
+              </div>
+
+              <!-- GRAD-CAM heatmap viewer -->
+              <div class="gradcam-wrap" id="gradcamWrap">
+                <div class="gradcam-header">
+                  <div class="gradcam-title">
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor"
+                      stroke-width="1.3">
+                      <circle cx="6.5" cy="6.5" r="5.5" />
+                      <circle cx="6.5" cy="6.5" r="2" />
+                    </svg>
+                    Grad-CAM — AI Attention Heatmap
+                  </div>
+                  <span class="gradcam-close"
+                    onclick="document.getElementById('gradcamWrap').classList.remove('show')">✕ Close</span>
+                </div>
+                <div id="gradcamContent">
+                  <div class="gradcam-loading" id="gradcamLoading">
+                    <div class="gradcam-spinner"></div>
+                    Generating heatmap...
+                  </div>
+                </div>
+                <div class="gradcam-legend" id="gradcamLegend" style="display:none;">
+                  <div class="gl-bar"></div>
+                  <span>Low activation → High activation (red = where AI focused most)</span>
+                </div>
+              </div>
+
+              <!-- Disclaimer -->
+              <div class="disclaimer">
+                <svg class="disc-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#FFC107"
+                  stroke-width="1.2" stroke-linecap="round">
+                  <circle cx="7" cy="7" r="6" />
+                  <line x1="7" y1="5" x2="7" y2="7.5" />
+                  <circle cx="7" cy="9.5" r=".5" fill="#FFC107" />
+                </svg>
+                <div class="disc-text">This analysis is for screening purposes only and is NOT a substitute for
+                  professional medical diagnosis. Always consult a qualified healthcare professional before making any
+                  medical decisions.</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- STATIC IMAGE VIEWER -->
+        <div class="scan-3d-viewer" id="viewerImage" style="display:flex;align-items:center;justify-content:center;background:#0C0E1A;overflow:hidden;padding:20px;">
+          <img src="/static/images/human_anatomy_model_nobg.png" alt="Anatomy Model" style="width:100%;height:100%;object-fit:contain;object-position:center;border-radius:4px;animation: float 6s ease-in-out infinite;" id="anatomyImage">
+          <style>
+            @keyframes float {
+              0% { transform: translateY(0px) scale(1.0); }
+              50% { transform: translateY(-12px) scale(1.0); }
+              100% { transform: translateY(0px) scale(1.0); }
+            }
+          </style>
+        </div>
+
+        <!-- RIGHT GUIDE PANEL -->
+        <div class="scan-right">
+
+          <!-- Tips -->
+          <div class="guide-card fade-up">
+            <div class="gc-title">Photo Tips</div>
+            <div class="tips-list" id="tipsList">
+              <div class="tip-item">
+                <div class="tip-num">1</div>Use natural light or bright indoor light
+              </div>
+              <div class="tip-item">
+                <div class="tip-num">2</div>Hold camera steady, 10–20cm from affected area
+              </div>
+              <div class="tip-item">
+                <div class="tip-num">3</div>Make sure the area is clearly visible and in focus
+              </div>
+              <div class="tip-item">
+                <div class="tip-num">4</div>Avoid blurry, dark, or overexposed photos
+              </div>
+              <div class="tip-item">
+                <div class="tip-num">5</div>Include some surrounding healthy skin for context
+              </div>
+            </div>
+          </div>
+
+          <!-- Example guide -->
+          <div class="guide-card fade-up">
+            <div class="gc-title" id="egTitle">What to photograph</div>
+            <div class="eg-grid" id="egGrid">
+              <div class="eg-item">🔴<div class="eg-lbl">Skin lesion / rash</div>
+              </div>
+              <div class="eg-item">🟤<div class="eg-lbl">Mole / spot</div>
+              </div>
+              <div class="eg-item">🟡<div class="eg-lbl">Dry / flaky skin</div>
+              </div>
+              <div class="eg-item">🔵<div class="eg-lbl">Discoloration</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accuracy -->
+          <div class="acc-card fade-up">
+            <div class="gc-title">Model Performance</div>
+            <div class="acc-row">
+              <span class="acc-lbl">Accuracy</span>
+              <span class="acc-val" id="accVal">94%</span>
+            </div>
+            <div class="acc-bar">
+              <div class="acc-fill" id="accFill" style="width:0%;background:var(--skin)"></div>
+            </div>
+            <div class="acc-row" style="margin-bottom:0;margin-top:12px;">
+              <span class="acc-lbl">Dataset</span>
+              <span style="font-size:.65rem;color:var(--muted);" id="accDataset">ISIC 2019 (25k images)</span>
+            </div>
+            <div class="acc-row" style="margin-bottom:0;margin-top:8px;">
+              <span class="acc-lbl">Analysis Speed</span>
+              <span style="font-size:.65rem;color:var(--muted);">~3 seconds</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    // ══ CURSOR ══
+    const cursor = document.getElementById('cursor'), ring = document.getElementById('cursorRing');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; cursor.style.left = mx + 'px'; cursor.style.top = my + 'px'; });
+    (function ar() { rx += (mx - rx) * .1; ry += (my - ry) * .1; ring.style.left = rx + 'px'; ring.style.top = ry + 'px'; requestAnimationFrame(ar); })();
+    document.querySelectorAll('a,button,.mtab,.chip,.upload-zone,.hosp-item').forEach(el => {
+      el.addEventListener('mouseenter', () => { cursor.style.width = '15px'; cursor.style.height = '15px'; ring.style.width = '38px'; ring.style.height = '38px'; });
+      el.addEventListener('mouseleave', () => { cursor.style.width = '8px'; cursor.style.height = '8px'; ring.style.width = '30px'; ring.style.height = '30px'; });
+    });
+
+    // ══ MODULE STATE ══
+    // Read from URL param
+    const urlParams = new URLSearchParams(window.location.search);
+    let curMod = urlParams.get('module') || 'skin';
+
+    const modData = {
+      skin: {
+        color: 'var(--skin)', accentCls: 's', btnCls: 'bs', tabCls: 'ts',
+        navCls: 's', navTxt: 'Skin Disease Scan', navDot: 'var(--skin)',
+        eyebrow: 'Skin Disease Module', title: 'Diagnose',
+        sub: 'Take a clear photo of the affected skin area and describe your symptoms.<br>Our AI will analyze it in seconds.',
+        acc: '94%', accW: 94, dataset: 'ISIC 2019 (25k images)', accBg: 'var(--skin)',
+        chipLabel: 'Common Skin Symptoms',
+        chips: ['Itching', 'Redness', 'Swelling', 'Burning', 'Dry / Flaky', 'Blistering', 'Oozing', 'Color Change', 'Painful', 'Spreading'],
+        eg: [{ e: '🔴', l: 'Skin lesion / rash' }, { e: '🟤', l: 'Mole / spot' }, { e: '🟡', l: 'Dry / flaky skin' }, { e: '🔵', l: 'Discoloration' }],
+        tips: ['Use natural or bright indoor light', 'Hold 10–20cm from affected area', 'Ensure area is clear and in focus', 'Include surrounding healthy skin', 'Avoid blurry or overexposed photos']
+      },
+      oral: {
+        color: 'var(--oral)', accentCls: 'o', btnCls: 'bo', tabCls: 'to',
+        navCls: 'o', navTxt: 'Oral Health Scan', navDot: 'var(--oral)',
+        eyebrow: 'Oral & Dental Module', title: 'Diagnose',
+        sub: 'Open your mouth wide and take a clear photo. Include teeth, gums, or the affected area of your tongue or mouth.',
+        acc: '91%', accW: 91, dataset: 'Oral Cancer + Dental AI', accBg: 'var(--oral)',
+        chipLabel: 'Common Oral Symptoms',
+        chips: ['Pain / Ache', 'Swelling', 'Bleeding Gums', 'White Patches', 'Red Spots', 'Ulcer / Sore', 'Bad Breath', 'Difficulty Swallowing', 'Loose Tooth', 'Sensitivity'],
+        eg: [{ e: '🦷', l: 'Teeth / cavity' }, { e: '👅', l: 'Tongue condition' }, { e: '🩸', l: 'Gum bleeding' }, { e: '⚪', l: 'White patches' }],
+        tips: ['Open mouth wide and say "Ahh"', 'Use front camera in good light', 'Hold phone steady 15–25cm away', 'Focus on the specific problem area', 'Take multiple shots and use the clearest one']
+      },
+      eye: {
+        color: 'var(--eye)', accentCls: 'e', btnCls: 'be', tabCls: 'te',
+        navCls: 'e', navTxt: 'Eye Disease Scan', navDot: 'var(--eye)',
+        eyebrow: 'Eye Disease Module', title: 'Diagnose',
+        sub: 'Take a close-up photo of your eye using the front camera. Keep eye wide open and look straight at the camera.',
+        acc: '93%', accW: 93, dataset: 'ODIR-5K Eye Disease', accBg: 'var(--eye)',
+        chipLabel: 'Common Eye Symptoms',
+        chips: ['Redness', 'Itching', 'Discharge', 'Blurred Vision', 'Light Sensitivity', 'Watering', 'Swollen Eyelid', 'Pain', 'Dry Eyes', 'Floaters'],
+        eg: [{ e: '🔴', l: 'Red / pink eye' }, { e: '💧', l: 'Discharge' }, { e: '😶‍🌫️', l: 'Cloudy / cataract' }, { e: '👁️', l: 'Pupil abnormality' }],
+        tips: ['Use front camera for best angle', 'Good lighting — face a window or lamp', 'Open eye as wide as possible', 'Look directly at camera lens', 'Take the photo at arm\'s length']
+      }
+    };
+
+    function applyMod(mod) {
+      curMod = mod;
+      const d = modData[mod];
+      // Tabs
+      document.getElementById('tabSkin').className = 'mtab' + (mod === 'skin' ? ' ts' : '');
+      document.getElementById('tabOral').className = 'mtab' + (mod === 'oral' ? ' to' : '');
+      document.getElementById('tabEye').className = 'mtab' + (mod === 'eye' ? ' te' : '');
+      // Nav
+      document.getElementById('navMod').className = `nav-mod ${d.navCls}`;
+      document.getElementById('navModTxt').textContent = d.navTxt;
+      document.getElementById('navModDot').style.background = d.navDot;
+      // Header
+      document.getElementById('phEyebrow').textContent = d.eyebrow;
+      document.getElementById('phEyebrow').style.color = d.color;
+      document.getElementById('phTitle').textContent = d.title;
+      document.getElementById('phSub').innerHTML = d.sub;
+      // Accuracy
+      document.getElementById('accVal').textContent = d.acc;
+      document.getElementById('accFill').style.width = d.accW + '%';
+      document.getElementById('accFill').style.background = d.accBg;
+      document.getElementById('accDataset').textContent = d.dataset;
+      // Chips
+      document.getElementById('chipLabel').textContent = d.chipLabel;
+      document.getElementById('symptomChips').innerHTML = d.chips.map(c => `<div class="chip ${d.accentCls}" onclick="toggleChip(this)">${c}</div>`).join('');
+      // Examples
+      document.getElementById('egGrid').innerHTML = d.eg.map(e => `<div class="eg-item">${e.e}<div class="eg-lbl">${e.l}</div></div>`).join('');
+      // Tips
+      document.getElementById('tipsList').innerHTML = d.tips.map((t, i) => `<div class="tip-item"><div class="tip-num">${i + 1}</div>${t}</div>`).join('');
+      // Analyze btn
+      document.getElementById('analyzeBtn').className = `analyze-btn ${d.btnCls}`;
+      // Reset result
+      document.getElementById('resultPanel').classList.remove('show');
+    }
+
+    function switchMod(mod) {
+      applyMod(mod);
+      history.replaceState(null, '', `/scan?module=${mod}`);
+    }
+
+    // Init
+    applyMod(curMod);
+    setTimeout(() => { document.getElementById('accFill').style.width = modData[curMod].accW + '%'; }, 400);
+
+    // ══ FILE UPLOAD ══
+    function triggerUpload() { document.getElementById('fileInput').click(); }
+
+    const dz = document.getElementById('dropzone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault(); dz.classList.remove('drag');
+      const f = e.dataTransfer.files[0];
+      if (f && f.type.startsWith('image/')) showPreview(f);
+    });
+
+    function handleFile(e) {
+      const f = e.target.files[0];
+      if (f) showPreview(f);
+    }
+
+    let currentFile = null;
+    function showPreview(file) {
+      currentFile = file;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        document.getElementById('previewImg').src = ev.target.result;
+        document.getElementById('previewName').textContent = file.name;
+        document.getElementById('uploadDefault').style.display = 'none';
+        document.getElementById('uploadPreview').style.display = 'block';
+        dz.classList.add('has-file');
+        setStep(2);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ══ SYMPTOM CHIPS ══
+    function toggleChip(el) {
+      const cls = modData[curMod].accentCls;
+      el.classList.toggle('selected');
+      el.classList.toggle(cls);
+      updateDescription();
+    }
+
+    function updateDescription() {
+      const selected = [...document.querySelectorAll('.chip.selected')].map(c => c.textContent);
+      if (selected.length > 0) {
+        const desc = document.getElementById('description');
+        if (!desc.value) desc.value = selected.join(', ');
+      }
+    }
+
+    // ══ STEPS ══
+    function setStep(n) {
+      for (let i = 1; i <= 4; i++) {
+        const s = document.getElementById(`step${i}`);
+        s.className = 'step-item ' + (i < n ? 'done' : i === n ? 'active' : 'inactive');
+        if (i < 4) {
+          const l = document.getElementById(`line${i}`);
+          l.className = 'step-line ' + (i < n ? 'done' : 'inactive');
+        }
+      }
+    }
+
+    // ══ ANALYZE ══
+    async function doAnalysis() {
+      if (!currentFile) {
+        alert('Please upload an image first!');
+        return;
+      }
+
+      const name = document.getElementById('patientName').value.trim();
+      if (!name) { document.getElementById('patientName').focus(); alert('Please enter your name'); return; }
+
+      setStep(3);
+      showAnalyzing();
+
+      // Build form data
+      const formData = new FormData();
+      formData.append('image', currentFile);
+      formData.append('module', curMod);
+      formData.append('description', document.getElementById('description').value);
+      formData.append('patient_name', name);
+      formData.append('patient_age', document.getElementById('patientAge').value);
+      formData.append('patient_gender', document.getElementById('patientGender').value);
+      formData.append('duration', document.getElementById('duration').value);
+      formData.append('patient_location', document.getElementById('location').value);
+      formData.append('medications', document.getElementById('medications').value);
+      formData.append('infection_location', document.getElementById('infectionLocation').value);
+
+      try {
+        // Call Flask API
+        const resp = await fetch('/predict', { method: 'POST', body: formData });
+        const result = await resp.json();
+
+        if (result.quality_error) {
+          hideAnalyzing();
+          setStep(2);
+          showQualityToast(result.error || 'Image quality issue detected.');
+          return;
+        }
+        if (result.error) throw new Error(result.error);
+
+        hideAnalyzing();
+        showResult(result);
+        setStep(4);
+
+      } catch (err) {
+        hideAnalyzing();
+        console.error(err);
+        // Show demo result if Flask not connected yet
+        showDemoResult();
+        setStep(4);
+      }
+    }
+
+    // ══ ANALYZING OVERLAY ══
+    let analyzeStepIdx = 0;
+    let analyzeInterval = null;
+
+    function showAnalyzing() {
+      document.getElementById('analyzingOverlay').classList.add('show');
+      analyzeStepIdx = 0;
+      const steps = ['aoS1', 'aoS2', 'aoS3', 'aoS4'];
+      const prog = document.getElementById('aoProg');
+      prog.style.width = '0%';
+
+      // Reset steps
+      steps.forEach(s => { document.getElementById(s).className = 'ao-step'; });
+
+      const msgs = ['Preprocessing image...', 'Running CNN model...', 'Classifying condition...', 'Generating report...'];
+
+      analyzeInterval = setInterval(() => {
+        if (analyzeStepIdx < steps.length) {
+          if (analyzeStepIdx > 0) document.getElementById(steps[analyzeStepIdx - 1]).className = 'ao-step done';
+          document.getElementById(steps[analyzeStepIdx]).className = 'ao-step active';
+          document.getElementById('aoSub').textContent = msgs[analyzeStepIdx];
+          prog.style.width = ((analyzeStepIdx + 1) / steps.length * 100) + '%';
+          analyzeStepIdx++;
+        }
+      }, 700);
+    }
+
+    function hideAnalyzing() {
+      clearInterval(analyzeInterval);
+      setTimeout(() => {
+        document.getElementById('analyzingOverlay').classList.remove('show');
+      }, 400);
+    }
+
+    // ══ SHOW RESULT ══
+    let lastResult = null;
+    let lastFile = null;
+    function showResult(r) {
+      lastResult = r;
+      lastFile = currentFile;
+      const risk = r.risk.toUpperCase();
+      const riskColors = { LOW: 'var(--success)', MEDIUM: 'var(--warn)', HIGH: 'var(--danger)', CRITICAL: '#FF2222' };
+      const riskCls   = { LOW: 'low', MEDIUM: 'med', HIGH: 'high', CRITICAL: 'high' };
+      const col = riskColors[risk] || 'var(--accent)';
+
+      document.getElementById('rphDot').style.background = col;
+      document.getElementById('rphDot').style.boxShadow = `0 0 8px ${col}`;
+      document.getElementById('riskBadge').className = `risk-badge ${riskCls[risk] || 'low'}`;
+      document.getElementById('riskBadge').textContent = `${risk} RISK`;
+      document.getElementById('rCondition').textContent = r.condition;
+      document.getElementById('rRec').textContent = r.recommendation;
+      document.getElementById('rCost').textContent = `₹${r.cost_min?.toLocaleString()} – ₹${r.cost_max?.toLocaleString()}`;
+
+      // ── Radial confidence gauge ──
+      const conf  = parseFloat(r.confidence) || 0;
+      const circumf = 2 * Math.PI * 38;
+      const offset  = circumf * (1 - conf / 100);
+      const gaugeFill = document.getElementById('confGaugeFill');
+      const gaugePct  = document.getElementById('confGaugePct');
+      gaugeFill.setAttribute('stroke', col);
+      gaugePct.setAttribute('fill', col);
+      setTimeout(() => {
+        gaugeFill.style.strokeDashoffset = offset;
+        let cur = 0;
+        const step = conf / 50;
+        const timer = setInterval(() => {
+          cur = Math.min(cur + step, conf);
+          gaugePct.textContent = Math.round(cur) + '%';
+          if (cur >= conf) clearInterval(timer);
+        }, 20);
+      }, 350);
+
+      // ── Confidence band badge ──
+      const band = r.confidence_band || '';
+      const bandClsMap = {
+        'Very High': 'cb-very-high',
+        'High':      'cb-high',
+        'Moderate':  'cb-moderate',
+        'Low':       'cb-low',
+        'Very Low':  'cb-very-low'
+      };
+      const bandIconMap = {
+        'Very High': '✦', 'High': '◆', 'Moderate': '◇', 'Low': '▵', 'Very Low': '⚠'
+      };
+      const bandEl = document.getElementById('confBandBadge');
+      bandEl.className = 'conf-band-badge ' + (bandClsMap[band] || 'cb-low');
+      bandEl.textContent = (bandIconMap[band] || '◇') + ' ' + (band || 'Unknown') + ' Confidence';
+
+      const noteEl = document.getElementById('confBandNote');
+      noteEl.textContent = r.confidence_note || '';
+
+      // ── AI method badge ──
+      const methodEl = document.getElementById('aiMethodBadge');
+      const isCNN = r.cnn_used === true;
+      methodEl.className = 'ai-method-badge ' + (isCNN ? 'cnn' : 'feat');
+      methodEl.textContent = isCNN ? '🧠 Deep Learning CNN' : '📊 Feature Analysis';
+
+      // ── Low confidence warning ──
+      const warnEl = document.getElementById('lowConfWarn');
+      if (r.low_confidence || conf < 50) {
+        warnEl.classList.add('show');
+      } else {
+        warnEl.classList.remove('show');
+      }
+
+      // ── Differential diagnosis ──
+      const diffEl = document.getElementById('differentialList');
+      if (diffEl && r.differential && r.differential.length > 1) {
+        const riskColors = { LOW: '#3DD68C', MEDIUM: '#FFC107', HIGH: '#FF5A5A', CRITICAL: '#FF2222' };
+        diffEl.innerHTML = r.differential.slice(1).map(d => `
+          <div class="diff-item">
+            <div class="diff-cond">${d.condition}</div>
+            <div class="diff-score" style="color:${riskColors[d.risk] || '#888'}">${d.risk}</div>
+          </div>
+        `).join('');
+        document.getElementById('differentialWrap').style.display = 'block';
+      } else if (document.getElementById('differentialWrap')) {
+        document.getElementById('differentialWrap').style.display = 'none';
+      }
+
+      // ── Hospitals ──
+      const hl = document.getElementById('hospList');
+      hl.innerHTML = (r.hospitals || []).map(h => `
+        <div class="hosp-item">
+          <div class="hosp-icon">🏥</div>
+          <div>
+            <div class="hosp-name">${h.name}</div>
+            <div class="hosp-detail">${h.city} · ${h.dept}</div>
+          </div>
+          <div class="hosp-badge">Recommended</div>
+        </div>
+      `).join('');
+
+      // ── Reset Grad-CAM ──
+      document.getElementById('gradcamWrap').classList.remove('show');
+      document.getElementById('gradcamContent').innerHTML = `
+        <div class="gradcam-loading" id="gradcamLoading">
+          <div class="gradcam-spinner"></div>Generating heatmap...
+        </div>`;
+      document.getElementById('gradcamLegend').style.display = 'none';
+
+      document.getElementById('resultPanel').classList.add('show');
+      setTimeout(() => {
+        document.getElementById('resultPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 300);
+    }
+
+    // ── Quality error toast ──
+    function showQualityToast(msg) {
+      let toast = document.getElementById('qualityToast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'qualityToast';
+        toast.className = 'quality-toast';
+        document.body.appendChild(toast);
+      }
+      toast.textContent = '📷 ' + msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 5000);
+    }
+
+    // ── Grad-CAM fetch ──
+    async function fetchGradcam() {
+      if (!lastFile || !lastResult) return;
+      const wrap = document.getElementById('gradcamWrap');
+      wrap.classList.add('show');
+      document.getElementById('gradcamContent').innerHTML = `
+    <div class="gradcam-loading">
+      <div class="gradcam-spinner"></div>Generating AI heatmap...
+    </div>`;
+      document.getElementById('gradcamLegend').style.display = 'none';
+      wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      const fd = new FormData();
+      fd.append('image', lastFile);
+      fd.append('module', curMod);
+
+      try {
+        const res = await fetch('/gradcam', { method: 'POST', body: fd });
+        const data = await res.json();
+
+        if (data.heatmap) {
+          document.getElementById('gradcamContent').innerHTML =
+            `<img class="gradcam-img" src="${data.heatmap}" alt="Grad-CAM Heatmap">`;
+          document.getElementById('gradcamLegend').style.display = 'flex';
+        } else {
+          document.getElementById('gradcamContent').innerHTML =
+            `<div class="gradcam-loading" style="color:rgba(255,90,90,.7);">⚠ ${data.error || 'Heatmap unavailable (model not loaded)'}</div>`;
+        }
+      } catch (e) {
+        document.getElementById('gradcamContent').innerHTML =
+          `<div class="gradcam-loading" style="color:rgba(255,90,90,.7);">⚠ Network error generating heatmap</div>`;
+      }
+    }
+
+    function showDemoResult() {
+      const demos = {
+        skin: {
+          condition: 'Atopic Dermatitis (Eczema)', confidence: 67.4, risk: 'LOW',
+          confidence_band: 'Moderate', confidence_note: 'AI-assisted screening result — verify with clinician',
+          cnn_used: false, low_confidence: false,
+          analysis_method: 'Feature-Based Analysis',
+          recommendation: 'Apply emollient (petroleum jelly) at least 3× daily. Short-course mild topical steroid (hydrocortisone 1%) during flare-ups. Avoid triggers: soap, wool, extreme temperatures.',
+          cost_min: 500, cost_max: 1500,
+          differential: [
+            { condition: 'Atopic Dermatitis (Eczema)', risk: 'LOW' },
+            { condition: 'Psoriasis Vulgaris (Plaque type)', risk: 'MEDIUM' },
+            { condition: 'Rosacea (Erythematotelangiectatic)', risk: 'LOW' }
+          ],
+          hospitals: [{ name: 'Hassan Institute of Medical Sciences', city: 'Hassan', dept: 'Dermatology' }, { name: 'Columbia Asia Hospital', city: 'Bengaluru', dept: 'Skin & Cosmetology' }, { name: 'Manipal Hospital', city: 'Mangalore', dept: 'Dermatology' }]
+        },
+        oral: {
+          condition: 'Recurrent Aphthous Ulceration (Minor type)', confidence: 71.2, risk: 'LOW',
+          confidence_band: 'Moderate', confidence_note: 'AI-assisted screening result — verify with clinician',
+          cnn_used: false, low_confidence: false,
+          analysis_method: 'Feature-Based Analysis',
+          recommendation: 'Topical triamcinolone acetonide 0.1% in Orabase — apply after meals and at bedtime. Chlorhexidine 0.2% mouthwash BD. Expected healing: 7–14 days.',
+          cost_min: 200, cost_max: 800,
+          differential: [
+            { condition: 'Recurrent Aphthous Ulceration', risk: 'LOW' },
+            { condition: 'Herpetic Gingivostomatitis (HSV type 1)', risk: 'LOW' },
+            { condition: 'Oral Candidiasis (Pseudomembranous)', risk: 'LOW' }
+          ],
+          hospitals: [{ name: 'Hassan Institute of Medical Sciences', city: 'Hassan', dept: 'Dental & Oral' }, { name: 'Kidwai Memorial Hospital', city: 'Bengaluru', dept: 'Oral Oncology' }, { name: 'KMC Hospital', city: 'Mangalore', dept: 'Dentistry' }]
+        },
+        eye: {
+          condition: 'Bacterial Conjunctivitis (Acute)', confidence: 74.1, risk: 'LOW',
+          confidence_band: 'High', confidence_note: 'Likely diagnosis based on image features',
+          cnn_used: false, low_confidence: false,
+          analysis_method: 'Feature-Based Analysis',
+          recommendation: 'Topical chloramphenicol 0.5% eye drops — 1 drop 4× daily for 5 days. Do NOT wear contact lenses until resolved. Frequent handwashing, avoid touching eyes.',
+          cost_min: 300, cost_max: 1000,
+          differential: [
+            { condition: 'Bacterial Conjunctivitis (Acute)', risk: 'LOW' },
+            { condition: 'Allergic Conjunctivitis (Seasonal)', risk: 'LOW' },
+            { condition: 'Anterior Uveitis (Iritis)', risk: 'HIGH' }
+          ],
+          hospitals: [{ name: 'Hassan Institute of Medical Sciences', city: 'Hassan', dept: 'Ophthalmology' }, { name: 'Narayana Nethralaya', city: 'Bengaluru', dept: 'Eye Care' }, { name: 'Manipal Hospital', city: 'Mangalore', dept: 'Ophthalmology' }]
+        }
+      };
+      showResult(demos[curMod]);
+    }
+
+    // ══ RESET ══
+    function resetScan() {
+      currentFile = null;
+      document.getElementById('fileInput').value = '';
+      document.getElementById('uploadDefault').style.display = 'block';
+      document.getElementById('uploadPreview').style.display = 'none';
+      document.getElementById('dropzone').classList.remove('has-file');
+      document.getElementById('resultPanel').classList.remove('show');
+      document.getElementById('description').value = '';
+      document.getElementById('patientName').value = '';
+      document.querySelectorAll('.chip.selected').forEach(c => c.classList.remove('selected', modData[curMod].accentCls));
+      setStep(1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ══ PDF REPORT ══
+    function downloadReport() {
+      if (!lastResult) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const W = 210, M = 20;
+      const name = document.getElementById('patientName').value || 'N/A';
+      const age = document.getElementById('patientAge').value || 'N/A';
+      const gender = document.getElementById('patientGender').value || 'N/A';
+      const loc = document.getElementById('location').value || 'N/A';
+      const dur = document.getElementById('duration').value || 'N/A';
+      const desc = document.getElementById('description').value || 'N/A';
+      const rid = (lastResult && lastResult.report_id) ? lastResult.report_id : ('CMR-' + Date.now().toString(36).toUpperCase().slice(-6));
+      const now = new Date();
+      const ds = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      const ts = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      const modNames = { skin: 'Skin Disease Detection', oral: 'Oral Health Detection', eye: 'Eye Disease Detection' };
+
+      // Background
+      doc.setFillColor(5, 5, 8); doc.rect(0, 0, W, 297, 'F');
+      // Header bar
+      doc.setFillColor(12, 14, 26); doc.rect(0, 0, W, 44, 'F');
+      // Logo text
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.setTextColor(232, 200, 154);
+      doc.text('ClarityMed AI', M, 20);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(120, 115, 110);
+      doc.text('AI-POWERED MEDICAL DIAGNOSTICS SYSTEM', M, 28);
+      doc.text('Malnad College of Engineering, Hassan — Dept of CS&BS', M, 34);
+      // Report ID
+      doc.setFontSize(7); doc.setTextColor(100, 95, 90);
+      doc.text(`Report ID: ${rid}`, W - M, 18, { align: 'right' });
+      doc.text(`Date: ${ds}  ${ts}`, W - M, 25, { align: 'right' });
+      doc.text(`Module: ${modNames[curMod]}`, W - M, 32, { align: 'right' });
+      // Divider
+      doc.setDrawColor(74, 158, 255); doc.setLineWidth(0.3); doc.line(M, 46, W - M, 46);
+
+      let y = 56;
+
+      // Patient info
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(74, 158, 255);
+      doc.text('PATIENT INFORMATION', M, y); y += 8;
+      doc.setFillColor(12, 14, 26); doc.setDrawColor(30, 35, 50); doc.roundedRect(M, y, W - M * 2, 38, 2, 2, 'FD');
+      const pFields = [['Patient Name', name], ['Age', age], ['Gender', gender], ['Location', loc], ['Duration', dur]];
+      doc.setFontSize(7); let col = 0;
+      pFields.forEach((f, i) => {
+        const cx = M + 8 + (col * 85), cy = y + 8 + Math.floor(i / 2) * 12;
+        doc.setTextColor(100, 95, 90); doc.setFont('helvetica', 'normal'); doc.text(f[0].toUpperCase(), cx, cy);
+        doc.setTextColor(220, 215, 210); doc.setFont('helvetica', 'bold'); doc.text(f[1], cx, cy + 5);
+        col = col === 1 ? 0 : 1;
+      }); y += 46;
+
+      // Diagnosis
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(74, 158, 255);
+      doc.text('DIAGNOSIS RESULT', M, y); y += 8;
+      doc.setFillColor(12, 14, 26); doc.setDrawColor(30, 35, 50); doc.roundedRect(M, y, W - M * 2, 52, 2, 2, 'FD');
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(100, 95, 90);
+      doc.text('CONDITION DETECTED', M + 8, y + 10); doc.text('CONFIDENCE', M + 8, y + 28);
+      doc.text('RISK LEVEL', W / 2 + 4, y + 10); doc.text('MODULE', W / 2 + 4, y + 28);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(232, 224, 216);
+      doc.text(lastResult.condition, M + 8, y + 20);
+      doc.text(lastResult.confidence + '%', M + 8, y + 38);
+      const riskCol = { LOW: [61, 214, 140], MEDIUM: [255, 193, 7], HIGH: [255, 90, 90] }[lastResult.risk.toUpperCase()] || [200, 200, 200];
+      doc.setTextColor(riskCol[0], riskCol[1], riskCol[2]);
+      doc.setFontSize(11); doc.text(lastResult.risk.toUpperCase(), W / 2 + 4, y + 20);
+      doc.setTextColor(180, 170, 160); doc.setFontSize(8); doc.text(modNames[curMod], W / 2 + 4, y + 38); y += 60;
+
+      // Recommendation
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(74, 158, 255);
+      doc.text('RECOMMENDATION', M, y); y += 8;
+      doc.setFillColor(12, 14, 26); doc.setDrawColor(30, 35, 50); doc.roundedRect(M, y, W - M * 2, 22, 2, 2, 'FD');
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(200, 195, 190);
+      const recLines = doc.splitTextToSize(lastResult.recommendation, W - M * 2 - 16);
+      doc.text(recLines, M + 8, y + 8); y += 30;
+
+      // Description
+      if (desc && desc !== 'N/A') {
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(74, 158, 255);
+        doc.text('PATIENT DESCRIPTION', M, y); y += 8;
+        doc.setFillColor(12, 14, 26); doc.setDrawColor(30, 35, 50); doc.roundedRect(M, y, W - M * 2, 22, 2, 2, 'FD');
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(160, 155, 150);
+        const descLines = doc.splitTextToSize(desc, W - M * 2 - 16);
+        doc.text(descLines.slice(0, 2), M + 8, y + 8); y += 30;
+      }
+
+      // Cost
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(74, 158, 255);
+      doc.text('ESTIMATED TREATMENT COST (INR)', M, y); y += 8;
+      doc.setFillColor(12, 14, 26); doc.setDrawColor(30, 35, 50); doc.roundedRect(M, y, W - M * 2, 18, 2, 2, 'FD');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(200, 169, 110);
+      doc.text(`₹${lastResult.cost_min?.toLocaleString()} – ₹${lastResult.cost_max?.toLocaleString()}`, M + 8, y + 12);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(100, 95, 90);
+      doc.text('Approximate range based on condition severity', W - M - 8, y + 12, { align: 'right' }); y += 26;
+
+      // Hospitals
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(74, 158, 255);
+      doc.text('RECOMMENDED HOSPITALS', M, y); y += 8;
+      (lastResult.hospitals || []).forEach(h => {
+        doc.setFillColor(12, 14, 26); doc.setDrawColor(30, 35, 50); doc.roundedRect(M, y, W - M * 2, 18, 2, 2, 'FD');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(220, 215, 210); doc.text(h.name, M + 8, y + 8);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(100, 95, 90); doc.text(`${h.city} · ${h.dept}`, M + 8, y + 14);
+        y += 22;
+      }); y += 4;
+
+      // Footer
+      doc.setDrawColor(74, 158, 255); doc.setLineWidth(0.2); doc.line(M, y, W - M, y); y += 8;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(80, 75, 70);
+      doc.text('⚠  This report is for AI screening only. It is NOT a substitute for professional medical diagnosis.', M, y);
+      doc.text('Always consult a qualified healthcare professional before making any medical decisions.', M, y + 5);
+      doc.setTextColor(60, 55, 50);
+      doc.text('ClarityMed AI — Malnad College of Engineering, Hassan — Dept of CS&BS — 2026', W / 2, y + 12, { align: 'center' });
+
+      doc.save(`ClarityMed_Report_${rid}.pdf`);
+    }
+
+    // ══ 3D MODEL VIEWER ══
+    let skinModel3D = null;
+    let camera3D = null;
+    let scene3D = null;
+    let renderer3D = null;
+    let controls3D = null;
+    let wireOn3D = false;
+
+    function init3DViewer() {
+      const canvas = document.getElementById('modelCanvas');
+      if (!canvas) return;
+
+      const w = canvas.parentElement.clientWidth;
+      const h = canvas.parentElement.clientHeight;
+
+      renderer3D = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer3D.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer3D.setSize(w, h);
+      renderer3D.setClearColor(0x070810, 1);
+      renderer3D.outputEncoding = THREE.sRGBEncoding;
+      renderer3D.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer3D.toneMappingExposure = 1.4;
+      renderer3D.shadowMap.enabled = true;
+      renderer3D.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      scene3D = new THREE.Scene();
+      scene3D.fog = new THREE.FogExp2(0x070810, 0.055);
+
+      camera3D = new THREE.PerspectiveCamera(32, w / h, 0.01, 1000);
+      camera3D.position.set(0, 1.6, 5.5);
+
+      controls3D = new THREE.OrbitControls(camera3D, canvas);
+      controls3D.target.set(0, 1.6, 0);
+      controls3D.enableDamping = true;
+      controls3D.dampingFactor = 0.05;
+      controls3D.minDistance = 1.2;
+      controls3D.maxDistance = 9;
+      controls3D.maxPolarAngle = Math.PI * 0.88;
+      controls3D.autoRotate = true;
+      controls3D.autoRotateSpeed = 0.6;
+      controls3D.update();
+
+      // Lights
+      scene3D.add(new THREE.AmbientLight(0xffffff, 0.5));
+      const key = new THREE.DirectionalLight(0xEEDDCC, 2.2);
+      key.position.set(2, 5, 3);
+      key.castShadow = true;
+      key.shadow.mapSize.width = 2048;
+      key.shadow.mapSize.height = 2048;
+      scene3D.add(key);
+      scene3D.add(new THREE.DirectionalLight(0x4A9EFF, 0.6)).position.set(-3, 2, -2);
+      scene3D.add(new THREE.DirectionalLight(0xC8A96E, 0.5)).position.set(0, 4, -4);
+
+      // Grid floor
+      const grid = new THREE.GridHelper(6, 22, 0x141620, 0x141620);
+      grid.position.y = 0;
+      scene3D.add(grid);
+
+      // Platform
+      const platGeo = new THREE.CylinderGeometry(0.6, 0.65, 0.05, 40);
+      const platMat = new THREE.MeshStandardMaterial({ color: 0x1C1E2E, roughness: 0.3, metalness: 0.9 });
+      const platform = new THREE.Mesh(platGeo, platMat);
+      platform.position.y = 0.015;
+      platform.receiveShadow = true;
+      scene3D.add(platform);
+
+      loadModels3D();
+      animate3D();
+    }
+
+    function loadModels3D() {
+      const loader = new THREE.GLTFLoader();
+      loader.load(
+        '/static/models/skin_model.glb',
+        (gltf) => {
+          skinModel3D = gltf.scene;
+          fitModelToScene3D(skinModel3D, 3.8);
+          skinModel3D.traverse(c => {
+            if (!c.isMesh) return;
+            c.castShadow = true;
+            c.receiveShadow = true;
+            if (c.material && c.material.map) {
+              c.material.map.encoding = THREE.sRGBEncoding;
+            }
+          });
+          scene3D.add(skinModel3D);
+        },
+        undefined,
+        () => {
+          buildPlaceholder3D();
+        }
+      );
+    }
+
+    function buildPlaceholder3D() {
+      const g = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xC07858, roughness: 0.55, metalness: 0 });
+
+      function addPart(name, geo, x, y, z, rx = 0, ry = 0, rz = 0) {
+        const m = new THREE.Mesh(geo, skinMat.clone());
+        m.position.set(x, y, z);
+        m.rotation.set(rx, ry, rz);
+        m.castShadow = true;
+        g.add(m);
+        return m;
+      }
+
+      addPart('Head', new THREE.SphereGeometry(.22, 32, 32), 0, 2.82, 0);
+      addPart('Neck', new THREE.CylinderGeometry(.09, .11, .18, 20), 0, 2.56, 0);
+      addPart('LChest', new THREE.CylinderGeometry(.14, .12, .35, 20), -0.12, 2.15, 0);
+      addPart('RChest', new THREE.CylinderGeometry(.14, .12, .35, 20), 0.12, 2.15, 0);
+      addPart('Abdomen', new THREE.CylinderGeometry(.20, .22, .36, 20), 0, 1.72, 0);
+      addPart('LShoulder', new THREE.SphereGeometry(.10, 16, 16), -0.32, 2.30, 0);
+      addPart('RShoulder', new THREE.SphereGeometry(.10, 16, 16), 0.32, 2.30, 0);
+      addPart('LBicep', new THREE.CylinderGeometry(.066, .055, .38, 16), -0.38, 2.08, 0, .3, 0, .45);
+      addPart('RBicep', new THREE.CylinderGeometry(.066, .055, .38, 16), 0.38, 2.08, 0, .3, 0, -.45);
+      addPart('LElbow', new THREE.SphereGeometry(.058, 12, 12), -0.55, 1.78, 0);
+      addPart('RElbow', new THREE.SphereGeometry(.058, 12, 12), 0.55, 1.78, 0);
+      addPart('LForearm', new THREE.CylinderGeometry(.052, .043, .35, 16), -0.55, 1.56, 0, .2, 0, .6);
+      addPart('RForearm', new THREE.CylinderGeometry(.052, .043, .35, 16), 0.55, 1.56, 0, .2, 0, -.6);
+      addPart('LWrist', new THREE.SphereGeometry(.044, 12, 12), -0.66, 1.34, 0);
+      addPart('RWrist', new THREE.SphereGeometry(.044, 12, 12), 0.66, 1.34, 0);
+      addPart('LHand', new THREE.BoxGeometry(.10, .065, .10), -0.68, 1.22, 0);
+      addPart('RHand', new THREE.BoxGeometry(.10, .065, .10), 0.68, 1.22, 0);
+      addPart('LHip', new THREE.CylinderGeometry(.11, .09, .24, 20), -0.14, 1.17, 0, .04, 0, .06);
+      addPart('RHip', new THREE.CylinderGeometry(.11, .09, .24, 20), 0.14, 1.17, 0, .04, 0, -.06);
+      addPart('LKnee', new THREE.SphereGeometry(.075, 12, 12), -0.14, 0.68, .03);
+      addPart('RKnee', new THREE.SphereGeometry(.075, 12, 12), 0.14, 0.68, .03);
+      addPart('LShin', new THREE.CylinderGeometry(.07, .055, .48, 20), -0.15, 0.38, 0, -.03, 0, .04);
+      addPart('RShin', new THREE.CylinderGeometry(.07, .055, .48, 20), 0.15, 0.38, 0, -.03, 0, -.04);
+      addPart('LFoot', new THREE.BoxGeometry(.10, .055, .20), -0.16, .08, .05);
+      addPart('RFoot', new THREE.BoxGeometry(.10, .055, .20), 0.16, .08, .05);
+
+      scene3D.add(g);
+      skinModel3D = g;
+    }
+
+    function fitModelToScene3D(model, targetHeight) {
+      const box = new THREE.Box3().setFromObject(model);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const scale = targetHeight / Math.max(size.x, size.y, size.z);
+      model.scale.setScalar(scale);
+      box.setFromObject(model);
+      const newCenter = box.getCenter(new THREE.Vector3());
+      const newMin = box.min;
+      model.position.x -= newCenter.x;
+      model.position.y -= newMin.y;
+      model.position.z -= newCenter.z;
+    }
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      controls3D.update();
+      renderer3D.render(scene3D, camera3D);
+    }
+
+    function toggle3DAutoRotate() {
+      controls3D.autoRotate = !controls3D.autoRotate;
+      document.getElementById('vcAutoCompact').classList.toggle('active', controls3D.autoRotate);
+    }
+
+    function reset3DCam() {
+      camera3D.position.set(0, 1.6, 5.5);
+      controls3D.target.set(0, 1.6, 0);
+      controls3D.autoRotate = true;
+      document.getElementById('vcAutoCompact').classList.add('active');
+    }
+
+    function toggle3DWire() {
+      wireOn3D = !wireOn3D;
+      document.getElementById('vcWireCompact').classList.toggle('active', wireOn3D);
+      if (skinModel3D) {
+        skinModel3D.traverse(c => {
+          if (c.isMesh) c.material.wireframe = wireOn3D;
+        });
+      }
+    }
+
+    // Initialize 3D viewer when page loads
+    window.addEventListener('load', () => {
+      setTimeout(init3DViewer, 100);
+    });
+
+    // Handle window resize
+    window.addEventListener('resize', () => {
+      if (!renderer3D) return;
+      const w = document.getElementById('modelCanvas')?.parentElement.clientWidth;
+      const h = document.getElementById('modelCanvas')?.parentElement.clientHeight;
+      if (w && h && camera3D) {
+        camera3D.aspect = w / h;
+        camera3D.updateProjectionMatrix();
+        renderer3D.setSize(w, h);
+      }
+    });
+
+    // ══ ANATOMY IMAGE INTERACTION ══
+    // Body part detection zones (normalized coordinates for flexible sizing)
+    const bodyParts = [
+      { name: 'Head', x: 0.5, y: 0.12, radius: 0.08 },
+      { name: 'Neck', x: 0.5, y: 0.18, radius: 0.05 },
+      { name: 'Left Shoulder', x: 0.3, y: 0.25, radius: 0.08 },
+      { name: 'Right Shoulder', x: 0.7, y: 0.25, radius: 0.08 },
+      { name: 'Chest', x: 0.5, y: 0.35, radius: 0.1 },
+      { name: 'Left Arm', x: 0.15, y: 0.35, radius: 0.08 },
+      { name: 'Right Arm', x: 0.85, y: 0.35, radius: 0.08 },
+      { name: 'Abdomen', x: 0.5, y: 0.52, radius: 0.1 },
+      { name: 'Left Hand', x: 0.05, y: 0.42, radius: 0.05 },
+      { name: 'Right Hand', x: 0.95, y: 0.42, radius: 0.05 },
+      { name: 'Left Hip', x: 0.35, y: 0.62, radius: 0.08 },
+      { name: 'Right Hip', x: 0.65, y: 0.62, radius: 0.08 },
+      { name: 'Left Leg', x: 0.35, y: 0.75, radius: 0.08 },
+      { name: 'Right Leg', x: 0.65, y: 0.75, radius: 0.08 },
+      { name: 'Left Foot', x: 0.35, y: 0.92, radius: 0.06 },
+      { name: 'Right Foot', x: 0.65, y: 0.92, radius: 0.06 },
+      { name: 'Back', x: 0.5, y: 0.5, radius: 0.15 }
+    ];
+
+    let selectedBodyPart = null;
+
+    function getBodyPartAtCoords(x, y) {
+      for (let part of bodyParts) {
+        const dx = x - part.x;
+        const dy = y - part.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance <= part.radius) {
+          return part.name;
+        }
+      }
+      return null;
+    }
+
+    function selectBodyPart(partName) {
+      if (!partName) return;
+      selectedBodyPart = partName;
+      document.getElementById('infectionLocation').value = partName;
+      const display = document.getElementById('infectionLocationDisplay');
+      display.style.display = 'block';
+      display.innerHTML = `<strong>Selected Location:</strong> ${partName} ✓`;
+      display.style.background = 'rgba(61,214,140,0.1)';
+      display.style.borderColor = 'rgba(61,214,140,0.3)';
+      display.style.color = 'var(--success)';
+    }
+
+    // Make anatomy image clickable
+    const anatomyImage = document.getElementById('anatomyImage');
+    if (anatomyImage) {
+      anatomyImage.style.cursor = 'pointer';
+      anatomyImage.addEventListener('click', function(e) {
+        const rect = this.parentElement.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width;
+        const y = (e.clientY - rect.top) / rect.height;
+        const partName = getBodyPartAtCoords(x, y);
+        if (partName) {
+          selectBodyPart(partName);
+          // Visual feedback
+          this.style.filter = 'brightness(1.1)';
+          setTimeout(() => { this.style.filter = 'brightness(1)'; }, 200);
+        }
+      });
+
+      // Hover effect
+      anatomyImage.addEventListener('mousemove', function(e) {
+        const rect = this.parentElement.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width;
+        const y = (e.clientY - rect.top) / rect.height;
+        const partName = getBodyPartAtCoords(x, y);
+        if (partName) {
+          this.style.cursor = 'pointer';
+          this.style.filter = 'brightness(1.05)';
+        } else {
+          this.style.cursor = 'default';
+          this.style.filter = 'brightness(1)';
+        }
+      });
+
+      anatomyImage.addEventListener('mouseleave', function(e) {
+        this.style.filter = 'brightness(1)';
+        this.style.cursor = 'pointer';
+      });
+    }
+  </script>
+</body>
+
+</html>

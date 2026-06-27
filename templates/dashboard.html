@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClarityMed AI — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#070810;--bg2:#0C0E1A;
+  --line:rgba(255,255,255,0.06);
+  --text:#E8E6F0;--muted:rgba(232,230,240,0.42);
+  --accent:#4A9EFF;--gold:#C8A96E;
+  --skin:#E8724A;--oral:#6DD5A0;--eye:#7EC8FF;
+  --bone:#D4C898;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'DM Sans',system-ui,sans-serif;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);cursor:none;}
+
+.cursor{position:fixed;width:8px;height:8px;background:#fff;border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:difference;transition:width .2s,height .2s;}
+.cursor-ring{position:fixed;width:30px;height:30px;border:1px solid rgba(74,158,255,0.4);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .08s ease;}
+
+/* LAYOUT */
+.app{display:grid;grid-template-columns:200px 1fr 272px;grid-template-rows:54px 1fr;height:100vh;}
+
+/* TOP BAR */
+.topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--line);background:rgba(7,8,16,0.97);backdrop-filter:blur(20px);z-index:50;}
+.topbar-logo{display:flex;align-items:center;gap:10px;}
+.topbar-logo svg{width:22px;height:22px;}
+.logo-text{font-family:var(--serif);font-size:.95rem;letter-spacing:.05em;}
+.logo-text span{color:var(--accent);font-style:italic;}
+.topbar-center{display:flex;align-items:center;gap:5px;}
+.modb{padding:5px 14px;border:1px solid var(--line);font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);cursor:pointer;background:transparent;font-family:var(--sans);transition:all .3s;border-radius:2px;display:flex;align-items:center;gap:6px;}
+.modb.sk{border-color:var(--skin);color:var(--skin);background:rgba(232,114,74,.08);}
+.modb.or{border-color:var(--oral);color:var(--oral);background:rgba(109,213,160,.08);}
+.modb.ey{border-color:var(--eye);color:var(--eye);background:rgba(126,200,255,.08);}
+.mdot{width:5px;height:5px;border-radius:50%;}
+.topbar-right{display:flex;align-items:center;gap:14px;}
+.tu{font-size:.65rem;color:var(--muted);}
+.tbtn{padding:6px 16px;background:var(--accent);border:none;font-family:var(--sans);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:#070810;cursor:pointer;font-weight:500;transition:all .3s;border-radius:2px;}
+.tbtn:hover{opacity:.85;transform:translateY(-1px);}
+
+/* SIDEBAR */
+.sidebar{border-right:1px solid var(--line);background:var(--bg2);padding:20px 0;display:flex;flex-direction:column;overflow:hidden;}
+.sl{font-size:.52rem;letter-spacing:.32em;text-transform:uppercase;color:rgba(255,255,255,.18);margin-bottom:10px;padding:0 16px 0 16px;}
+.sitem{display:flex;align-items:center;gap:9px;padding:8px 14px;font-size:.68rem;color:var(--muted);cursor:pointer;transition:all .3s;text-decoration:none;margin-bottom:1px;border:1px solid transparent;border-radius:2px;margin:1px 8px;}
+.sitem:hover{background:rgba(255,255,255,.04);color:var(--text);}
+.sitem.active{background:rgba(74,158,255,.08);color:var(--accent);border-color:rgba(74,158,255,.15);}
+.sitem svg{flex-shrink:0;opacity:.6;}
+.sitem.active svg{opacity:1;}
+.ss{padding:0 8px;margin-bottom:24px;}
+.view-sep{margin-top:auto;padding:16px 8px 0;}
+.vtl{font-size:.52rem;letter-spacing:.3em;text-transform:uppercase;color:rgba(255,255,255,.18);margin-bottom:8px;padding:0 8px;}
+.vbtn{width:100%;padding:8px 14px;border:1px solid var(--line);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer;background:transparent;font-family:var(--sans);transition:all .3s;display:flex;align-items:center;gap:8px;margin-bottom:5px;border-radius:2px;}
+.vbtn:hover{border-color:rgba(255,255,255,.15);color:var(--text);}
+.vbtn.vsk{border-color:var(--skin);color:var(--skin);background:rgba(232,114,74,.07);}
+.vbtn.vbn{border-color:var(--bone);color:var(--bone);background:rgba(212,200,152,.07);}
+
+/* VIEWER */
+.viewer{position:relative;overflow:hidden;background:var(--bg);}
+.viewer::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(74,158,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(74,158,255,.022) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;z-index:1;}
+#modelCanvas{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:2;}
+
+/* MODULE IMAGE VIEWER (Eye / Oral) */
+.modview{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);}
+.modview.active{display:flex;}
+.modview-inner{position:relative;display:inline-block;}
+.modview-img{display:block;max-width:420px;max-height:520px;width:auto;height:auto;border-radius:16px;border:1px solid rgba(255,255,255,.06);box-shadow:0 0 60px rgba(0,0,0,.5);object-fit:contain;-webkit-user-drag:none;user-select:none;}
+.modview-hint{font-size:.56rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-top:14px;text-align:center;}
+
+/* Anatomical Markers */
+.amark{position:absolute;transform:translate(-50%,-50%);cursor:pointer;z-index:10;}
+.amark-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(255,255,255,.6);transition:transform .2s,box-shadow .2s;}
+.amark:hover .amark-dot{transform:scale(1.5);}
+.amark-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;border:1px solid;opacity:.45;animation:markerRing 2s ease-out infinite;}
+@keyframes markerRing{0%{transform:translate(-50%,-50%) scale(1);opacity:.45}100%{transform:translate(-50%,-50%) scale(2);opacity:0}}
+.amark-label{position:absolute;left:14px;top:50%;transform:translateY(-50%);background:rgba(7,8,16,.92);border:1px solid;backdrop-filter:blur(10px);padding:4px 10px;border-radius:2px;white-space:nowrap;font-size:.55rem;letter-spacing:.14em;text-transform:uppercase;pointer-events:none;opacity:0;transition:opacity .2s;}
+.amark:hover .amark-label{opacity:1;}
+/* Eye marker colors */
+.amark.eye .amark-dot{background:var(--eye);box-shadow:0 0 6px var(--eye);}
+.amark.eye .amark-ring{border-color:var(--eye);}
+.amark.eye .amark-label{color:var(--eye);border-color:rgba(126,200,255,.35);}
+/* Oral marker colors */
+.amark.oral .amark-dot{background:var(--oral);box-shadow:0 0 6px var(--oral);}
+.amark.oral .amark-ring{border-color:var(--oral);}
+.amark.oral .amark-label{color:var(--oral);border-color:rgba(109,213,160,.35);}
+/* Selected marker state */
+.amark.selected .amark-dot{transform:scale(1.8)!important;box-shadow:0 0 16px currentColor;}
+.amark.selected .amark-label{opacity:1;font-weight:600;}
+
+/* LOADING */
+.lov{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg);transition:opacity .8s;}
+.lov.hidden{opacity:0;pointer-events:none;}
+.lring{width:52px;height:52px;border:1px solid rgba(74,158,255,.2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ltxt{font-size:.62rem;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);}
+.lbar{width:200px;height:2px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;}
+.lprog{height:100%;background:var(--accent);border-radius:2px;transition:width .4s ease;width:0%;}
+.lsub{font-size:.56rem;color:rgba(255,255,255,.2);letter-spacing:.15em;}
+
+/* MODEL LABELS */
+.mlbl{position:absolute;z-index:10;display:flex;align-items:center;gap:8px;opacity:0;transition:opacity .6s;pointer-events:none;}
+.mlbl.show{opacity:1;}
+.mldot{width:7px;height:7px;border-radius:50%;animation:mpulse 1.5s ease-in-out infinite;flex-shrink:0;}
+@keyframes mpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.6)}}
+.mlline{height:1px;width:36px;opacity:.5;}
+.mltxt{font-size:.56rem;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap;}
+#lblSkin{top:22%;left:56%;}
+#lblSkin .mldot{background:var(--skin);box-shadow:0 0 8px var(--skin);}
+#lblSkin .mlline,.lblSkin .mltxt{background:var(--skin);}
+#lblSkin .mltxt{color:var(--skin);}
+#lblSkin .mlline{background:var(--skin);}
+#lblOral{top:40%;left:56%;}
+#lblOral .mldot{background:var(--oral);box-shadow:0 0 8px var(--oral);}
+#lblOral .mlline{background:var(--oral);}
+#lblOral .mltxt{color:var(--oral);}
+#lblEye{top:30%;left:56%;}
+#lblEye .mldot{background:var(--eye);box-shadow:0 0 8px var(--eye);}
+#lblEye .mlline{background:var(--eye);}
+#lblEye .mltxt{color:var(--eye);}
+
+/* SCAN BEAM */
+.sbeam{position:absolute;left:15%;right:15%;height:1px;background:linear-gradient(to right,transparent,rgba(74,158,255,.35),transparent);animation:sbeam 5s ease-in-out infinite;z-index:8;opacity:0;transition:opacity .5s;pointer-events:none;}
+.sbeam.on{opacity:1;}
+@keyframes sbeam{0%{top:10%}100%{top:92%}}
+
+/* VIEWER BADGE */
+.vbadge{position:absolute;top:16px;left:16px;z-index:10;padding:8px 14px;border:1px solid var(--line);background:rgba(7,8,16,.85);backdrop-filter:blur(12px);border-radius:2px;}
+.vbmod{font-size:.55rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;}
+.vbname{font-family:var(--serif);font-size:1.05rem;font-weight:300;transition:color .4s;}
+
+/* VIEWER CONTROLS */
+.vcontrols{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);z-index:10;display:flex;gap:6px;}
+.vcbtn{padding:6px 14px;border:1px solid var(--line);background:rgba(7,8,16,.85);backdrop-filter:blur(10px);font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);cursor:pointer;font-family:var(--sans);transition:all .3s;border-radius:2px;display:flex;align-items:center;gap:5px;}
+.vcbtn:hover{border-color:rgba(255,255,255,.18);color:var(--text);}
+.vcbtn.on{border-color:var(--accent);color:var(--accent);background:rgba(74,158,255,.08);}
+
+/* X-RAY SLIDER */
+.xray-wrap{position:absolute;right:16px;top:50%;transform:translateY(-50%);z-index:10;display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(7,8,16,.8);backdrop-filter:blur(10px);padding:12px 10px;border:1px solid var(--line);border-radius:2px;opacity:0;transition:opacity .4s;pointer-events:none;}
+.xray-wrap.show{opacity:1;pointer-events:all;}
+.xray-label{font-size:.52rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);writing-mode:vertical-lr;transform:rotate(180deg);}
+input[type=range].xray-slider{-webkit-appearance:none;writing-mode:bt-lr;-webkit-appearance:slider-vertical;width:6px;height:120px;background:rgba(255,255,255,.08);border-radius:3px;outline:none;cursor:pointer;}
+input[type=range].xray-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--bone);cursor:pointer;border:1px solid rgba(255,255,255,.3);}
+.xray-val{font-size:.55rem;color:var(--bone);letter-spacing:.1em;}
+
+/* RIGHT PANEL */
+.rpanel{border-left:1px solid var(--line);background:var(--bg2);overflow-y:auto;padding:20px;scrollbar-width:none;}
+.rpanel::-webkit-scrollbar{display:none;}
+.rps{margin-bottom:28px;}
+.rptitle{font-size:.55rem;letter-spacing:.28em;text-transform:uppercase;color:rgba(255,255,255,.22);margin-bottom:12px;}
+
+/* MODULE OPTS */
+.mopts{display:flex;flex-direction:column;gap:6px;}
+.mopt{padding:12px 14px;border:1px solid var(--line);cursor:pointer;transition:all .3s;display:flex;align-items:center;gap:10px;border-radius:2px;}
+.mopt:hover{background:rgba(255,255,255,.03);}
+.mopt.msk{border-color:var(--skin);background:rgba(232,114,74,.07);}
+.mopt.mor{border-color:var(--oral);background:rgba(109,213,160,.07);}
+.mopt.mey{border-color:var(--eye);background:rgba(126,200,255,.07);}
+.moico{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.moico.s{background:rgba(232,114,74,.15);}
+.moico.o{background:rgba(109,213,160,.15);}
+.moico.e{background:rgba(126,200,255,.15);}
+.monm{font-size:.7rem;letter-spacing:.05em;color:var(--text);}
+.mosub{font-size:.56rem;color:var(--muted);margin-top:1px;}
+.moarr{margin-left:auto;opacity:.3;transition:opacity .3s;}
+.mopt:hover .moarr,.mopt[class*=" m"] .moarr{opacity:1;}
+
+/* INFO CARDS */
+.icards{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;}
+.icard{padding:14px;border:1px solid var(--line);border-radius:2px;transition:border-color .3s;}
+.icard:hover{border-color:rgba(255,255,255,.1);}
+.iclbl{font-size:.52rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+.icval{font-family:var(--serif);font-size:1.2rem;font-weight:300;}
+.icfull{padding:12px 14px;border:1px solid var(--line);border-radius:2px;margin-bottom:6px;}
+.icftxt{font-size:.68rem;color:var(--muted);margin-top:3px;line-height:1.6;}
+
+/* CONDITIONS */
+.clist{display:flex;flex-direction:column;gap:5px;}
+.ctag{padding:7px 11px;border:1px solid var(--line);font-size:.6rem;color:var(--muted);display:flex;align-items:center;gap:7px;transition:all .3s;border-radius:2px;}
+.ctag::before{content:'';width:4px;height:4px;border-radius:50%;flex-shrink:0;}
+.ctag.s::before{background:var(--skin);}
+.ctag.o::before{background:var(--oral);}
+.ctag.e::before{background:var(--eye);}
+.ctag:hover{color:var(--text);}
+
+/* SCAN BTN */
+.scanbtn{width:100%;padding:13px;border:none;border-radius:2px;font-family:var(--sans);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;font-weight:500;cursor:pointer;transition:all .4s;display:flex;align-items:center;justify-content:center;gap:9px;position:relative;overflow:hidden;margin-top:4px;}
+.scanbtn::before{content:'';position:absolute;inset:0;background:rgba(255,255,255,.12);transform:translateX(-100%);transition:transform .4s;}
+.scanbtn:hover::before{transform:translateX(0);}
+.scanbtn:hover{transform:translateY(-1px);}
+.scanbtn.bs{background:var(--skin);color:#fff;box-shadow:0 4px 20px rgba(232,114,74,.2);}
+.scanbtn.bo{background:var(--oral);color:#071A0F;}
+.scanbtn.be{background:var(--eye);color:#030D18;}
+
+/* RECENT */
+.ritem{padding:10px;border:1px solid var(--line);display:flex;align-items:center;gap:9px;margin-bottom:5px;border-radius:2px;cursor:pointer;transition:all .3s;}
+.ritem:hover{border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.02);}
+.rico{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;}
+.rnm{font-size:.63rem;color:var(--text);}
+.rdt{font-size:.53rem;color:var(--muted);margin-top:1px;}
+.rrisk{margin-left:auto;font-size:.52rem;letter-spacing:.1em;padding:2px 7px;border-radius:20px;}
+.rrisk.l{background:rgba(61,214,140,.12);color:#3DD68C;}
+.rrisk.m{background:rgba(255,193,7,.12);color:#FFC107;}
+.rrisk.h{background:rgba(255,90,90,.12);color:#FF5A5A;}
+
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fi{animation:fi .35s ease forwards;}
+
+/* BODY LOCATION PIN */
+.body-pin{position:absolute;z-index:15;pointer-events:none;transform:translate(-50%,-50%);transition:opacity .3s;}
+.body-pin-dot{width:10px;height:10px;border-radius:50%;background:#FF5A5A;box-shadow:0 0 0 0 rgba(255,90,90,0.7);animation:pinPulse 1.8s ease-in-out infinite;position:relative;z-index:2;}
+@keyframes pinPulse{0%{box-shadow:0 0 0 0 rgba(255,90,90,0.7)}70%{box-shadow:0 0 0 10px rgba(255,90,90,0)}100%{box-shadow:0 0 0 0 rgba(255,90,90,0)}}
+.body-pin-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,90,90,0.45);animation:pinRingExpand 1.8s ease-out infinite;}
+@keyframes pinRingExpand{0%{transform:translate(-50%,-50%) scale(1);opacity:.8}100%{transform:translate(-50%,-50%) scale(2.2);opacity:0}}
+.body-pin-label{position:absolute;left:16px;top:50%;transform:translateY(-50%);background:rgba(7,8,16,0.95);border:1px solid rgba(255,90,90,0.4);backdrop-filter:blur(12px);padding:6px 12px;border-radius:2px;white-space:nowrap;font-size:.57rem;letter-spacing:.15em;text-transform:uppercase;color:#FF9090;line-height:1.6;}
+.body-pin-label strong{display:block;color:#FFD0D0;font-size:.63rem;letter-spacing:.1em;font-weight:500;}
+.body-pin-label small{color:rgba(255,144,144,0.5);font-size:.5rem;letter-spacing:.1em;}
+.loc-badge{position:absolute;bottom:64px;left:50%;transform:translateX(-50%);z-index:12;display:none;align-items:center;gap:8px;background:rgba(7,8,16,0.9);border:1px solid rgba(255,90,90,0.35);backdrop-filter:blur(14px);padding:8px 16px;border-radius:2px;font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:#FF9090;white-space:nowrap;}
+.loc-badge.vis{display:flex;animation:fi .3s ease forwards;}
+.loc-badge-dot{width:6px;height:6px;border-radius:50%;background:#FF5A5A;animation:pinPulse 1.8s ease-in-out infinite;}
+.mark-hint{position:absolute;top:16px;right:16px;z-index:12;background:rgba(7,8,16,.88);border:1px solid rgba(74,158,255,.25);backdrop-filter:blur(12px);padding:9px 14px;border-radius:2px;font-size:.55rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:none;}
+.mark-hint.vis{display:block;}
+.mark-hint strong{color:var(--accent);display:block;margin-bottom:2px;font-size:.58rem;}
+.loc-info{padding:12px 14px;border:1px solid rgba(255,90,90,0.25);background:rgba(255,90,90,0.05);border-radius:2px;margin-bottom:6px;display:none;}
+.loc-info.vis{display:block;animation:fi .3s ease forwards;}
+.loc-info-label{font-size:.52rem;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,144,144,.6);margin-bottom:4px;}
+.loc-info-name{font-size:.72rem;color:#FFB0B0;letter-spacing:.04em;}
+.loc-info-clear{font-size:.5rem;color:rgba(255,144,144,.4);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;margin-top:4px;display:inline-block;transition:color .2s;}
+.loc-info-clear:hover{color:rgba(255,144,144,.8);}
+</style>
+</head>
+<body>
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<div class="app">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-logo">
+      <svg viewBox="0 0 22 22" fill="none">
+        <circle cx="11" cy="11" r="10" stroke="rgba(74,158,255,.4)" stroke-width="1"/>
+        <rect x="8.5" y="3.5" width="5" height="15" rx="1.5" fill="rgba(74,158,255,.8)"/>
+        <rect x="3.5" y="8.5" width="15" height="5" rx="1.5" fill="rgba(74,158,255,.5)"/>
+        <circle cx="11" cy="11" r="2" fill="#4A9EFF"/>
+      </svg>
+      <span class="logo-text">Clarity<span>Med</span> AI</span>
+    </div>
+    <div class="topbar-center">
+      <button class="modb sk" id="btnSkin" onclick="selectMod('skin')"><div class="mdot" style="background:var(--skin)"></div>Skin</button>
+      <button class="modb" id="btnOral" onclick="selectMod('oral')"><div class="mdot" style="background:var(--oral)"></div>Oral</button>
+      <button class="modb" id="btnEye" onclick="selectMod('eye')"><div class="mdot" style="background:var(--eye)"></div>Eye</button>
+    </div>
+    <div class="topbar-right">
+      <span class="tu">Welcome, <strong id="currentUser">{{ username }}</strong></span>
+      <button class="tbtn" onclick="goScan()">Start Scan →</button>
+      <a href="/logout" style="padding:6px 12px;border:1px solid rgba(255,255,255,0.12);font-family:var(--sans);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer;transition:all .3s;border-radius:2px;text-decoration:none;" onmouseenter="this.style.color='var(--text)'" onmouseleave="this.style.color='var(--muted)'">Logout</a>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="ss">
+      <div class="sl">Navigation</div>
+      <a class="sitem active" href="#"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="4.5" height="4.5" rx="1"/><rect x="7.5" y="1" width="4.5" height="4.5" rx="1"/><rect x="1" y="7.5" width="4.5" height="4.5" rx="1"/><rect x="7.5" y="7.5" width="4.5" height="4.5" rx="1"/></svg>Dashboard</a>
+      <a class="sitem" href="/scan"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6.5 1v2M6.5 10v2M1 6.5h2M10 6.5h2"/><circle cx="6.5" cy="6.5" r="2.5"/></svg>New Scan</a>
+      <a class="sitem" href="/history"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 1h5l3 3v8H3V1z"/><line x1="5" y1="6" x2="8" y2="6"/><line x1="5" y1="8.5" x2="8" y2="8.5"/></svg>History</a>
+    </div>
+    <div class="ss">
+      <div class="sl">Modules</div>
+      <div class="sitem" onclick="selectMod('skin')" id="ssk"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#E8724A" stroke-width="1.3"><path d="M6.5 1C4 1 2 3 2 5C2 8 4 10.5 6.5 12 9 10.5 11 8 11 5C11 3 9 1 6.5 1z"/></svg>Skin Disease</div>
+      <div class="sitem" onclick="selectMod('oral')" id="sor"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#6DD5A0" stroke-width="1.3"><path d="M2 5C2 3.5 4 2 6.5 2s4.5 1.5 4.5 3c0 4-2 7-4.5 7S2 9 2 5z"/></svg>Oral Health</div>
+      <div class="sitem" onclick="selectMod('eye')" id="sey"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#7EC8FF" stroke-width="1.3"><path d="M1 6.5s2.5-4.5 5.5-4.5S12 6.5 12 6.5s-2.5 4.5-5.5 4.5S1 6.5 1 6.5z"/><circle cx="6.5" cy="6.5" r="1.8"/></svg>Eye Disease</div>
+    </div>
+    <div class="view-sep">
+      <div class="vtl">Model View</div>
+      <button class="vbtn vsk" id="vbFull" onclick="setView('skin')">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="5.5" cy="2" r="1.5"/><path d="M3 4h5l-.8 3.5H3.8L3 4z"/><line x1="4.2" y1="7.5" x2="3" y2="10"/><line x1="6.8" y1="7.5" x2="8" y2="10"/></svg>
+        Skin / Muscle
+      </button>
+      <button class="vbtn" id="vbBone" onclick="setView('bone')">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="5.5" cy="2" r="1"/><line x1="5.5" y1="3" x2="5.5" y2="7"/><line x1="3.5" y1="5" x2="7.5" y2="5"/><line x1="4.5" y1="7" x2="3.5" y2="10"/><line x1="6.5" y1="7" x2="7.5" y2="10"/></svg>
+        Skeleton
+      </button>
+    </div>
+  </div>
+
+  <!-- 3D VIEWER -->
+  <div class="viewer" id="viewerEl">
+    <!-- Loading -->
+    <div class="lov" id="lov">
+      <div class="lring"></div>
+      <div class="ltxt" id="ltxt">Initializing Scene</div>
+      <div class="lbar"><div class="lprog" id="lprog"></div></div>
+      <div class="lsub" id="lsub">Please wait...</div>
+    </div>
+
+    <canvas id="modelCanvas"></canvas>
+    <div class="sbeam" id="sbeam"></div>
+
+    <!-- EYE MODULE VIEW -->
+    <div class="modview" id="eyeView" onclick="handleModviewClick(event,'eye')">
+      <div class="modview-inner" id="eyeImgWrap" style="position:relative;">
+        <img src="/static/images/eye_disease.png" alt="Eye anatomy" class="modview-img" id="eyeImg" draggable="false">
+        <div id="eyePinLayer" style="position:absolute;inset:0;pointer-events:none;"></div>
+      </div>
+      <div class="modview-hint" id="eyeHint">Enable <strong>Mark Location</strong> then click where you feel the issue</div>
+    </div>
+
+    <!-- ORAL MODULE VIEW -->
+    <div class="modview" id="oralView" onclick="handleModviewClick(event,'oral')">
+      <div class="modview-inner" id="oralImgWrap" style="position:relative;">
+        <img src="/static/images/oral_disease.png" alt="Oral anatomy" class="modview-img" id="oralImg" draggable="false">
+        <div id="oralPinLayer" style="position:absolute;inset:0;pointer-events:none;"></div>
+      </div>
+      <div class="modview-hint" id="oralHint">Enable <strong>Mark Location</strong> then click where you feel the issue</div>
+    </div>
+
+    <!-- Labels -->
+    <div class="mlbl" id="lblSkin"><div class="mlline"></div><div class="mldot"></div><div class="mltxt">Skin Surface</div></div>
+    <div class="mlbl" id="lblOral"><div class="mlline"></div><div class="mldot"></div><div class="mltxt">Oral Region</div></div>
+    <div class="mlbl" id="lblEye"><div class="mlline"></div><div class="mldot"></div><div class="mltxt">Eye Region</div></div>
+
+    <!-- Badge -->
+    <div class="vbadge">
+      <div class="vbmod">Active Module</div>
+      <div class="vbname" id="vbname" style="color:var(--skin)">Skin Disease</div>
+    </div>
+
+    <!-- X-Ray slider (shows in bone view) -->
+    <div class="xray-wrap" id="xrayWrap">
+      <div class="xray-label">X-Ray</div>
+      <input type="range" class="xray-slider" id="xraySlider" min="0" max="100" value="100" orient="vertical" oninput="setXray(this.value)">
+      <div class="xray-val" id="xrayVal">100%</div>
+    </div>
+
+    <!-- Controls -->
+    <div class="vcontrols">
+      <button class="vcbtn on" id="vcAuto" onclick="toggleAuto()">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M9 5.5A3.5 3.5 0 102 5.5"/><polyline points="9 3 9 5.5 6.5 5.5"/></svg>
+        Auto Rotate
+      </button>
+      <button class="vcbtn" onclick="resetCam()">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M5.5 1v1.5M5.5 8.5V10M1 5.5h1.5M8.5 5.5H10"/><circle cx="5.5" cy="5.5" r="2"/></svg>
+        Reset
+      </button>
+      <button class="vcbtn" id="vcWire" onclick="toggleWire()">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.2"><polygon points="5.5 1 10 3.5 10 7.5 5.5 10 1 7.5 1 3.5"/></svg>
+        Wireframe
+      </button>
+      <button class="vcbtn" id="vcMark" onclick="toggleMarkMode()">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><circle cx="5.5" cy="5.5" r="2"/><line x1="5.5" y1="1" x2="5.5" y2="2.5"/><line x1="5.5" y1="8.5" x2="5.5" y2="10"/><line x1="1" y1="5.5" x2="2.5" y2="5.5"/><line x1="8.5" y1="5.5" x2="10" y2="5.5"/></svg>
+        Mark Location
+      </button>
+    </div>
+
+    <!-- Pin overlay layer -->
+    <div id="pinLayer" style="position:absolute;inset:0;z-index:14;pointer-events:none;"></div>
+    <!-- Location badge (bottom center) -->
+    <div class="loc-badge" id="locBadge">
+      <div class="loc-badge-dot"></div>
+      <span id="locBadgeText">—</span>
+    </div>
+    <!-- Mark mode hint (top right) -->
+    <div class="mark-hint" id="markHint">
+      <strong>Mark Mode Active</strong>
+      Click exactly where you feel the issue
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="rpanel">
+    <div class="rps">
+      <div class="rptitle">Location Marked</div>
+      <div class="loc-info" id="locInfo">
+        <div class="loc-info-label">Infection Site</div>
+        <div class="loc-info-name" id="locInfoName">—</div>
+        <span class="loc-info-clear" onclick="clearPin()">✕ Clear marker</span>
+      </div>
+      <div style="font-size:.6rem;color:var(--muted);line-height:1.7;" id="locEmpty">Enable Mark Mode &amp; click on the 3D model to pin the exact location of your infection.</div>
+    </div>
+
+    <div class="rps">
+      <div class="rptitle">Select Module</div>
+      <div class="mopts">
+        <div class="mopt msk" id="msk" onclick="selectMod('skin')">
+          <div class="moico s">🧴</div>
+          <div><div class="monm">Skin Disease</div><div class="mosub">8 conditions</div></div>
+          <svg class="moarr" width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 5.5h6M6.5 3l2.5 2.5L6.5 8"/></svg>
+        </div>
+        <div class="mopt" id="mor" onclick="selectMod('oral')">
+          <div class="moico o">👄</div>
+          <div><div class="monm">Oral Health</div><div class="mosub">7 conditions</div></div>
+          <svg class="moarr" width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 5.5h6M6.5 3l2.5 2.5L6.5 8"/></svg>
+        </div>
+        <div class="mopt" id="mey" onclick="selectMod('eye')">
+          <div class="moico e">👁️</div>
+          <div><div class="monm">Eye Disease</div><div class="mosub">6 conditions</div></div>
+          <svg class="moarr" width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 5.5h6M6.5 3l2.5 2.5L6.5 8"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="rps">
+      <div class="rptitle">Module Info</div>
+      <div class="icards">
+        <div class="icard"><div class="iclbl">Accuracy</div><div class="icval" id="iacc">94%</div></div>
+        <div class="icard"><div class="iclbl">Speed</div><div class="icval">~3s</div></div>
+      </div>
+      <div class="icfull"><div class="iclbl">Input Required</div><div class="icftxt" id="iinp">Clear photo of affected skin area</div></div>
+    </div>
+
+    <div class="rps">
+      <div class="rptitle">Detectable Conditions</div>
+      <div class="clist" id="clist">
+        <div class="ctag s fi">Melanoma</div>
+        <div class="ctag s fi">Eczema (Atopic Dermatitis)</div>
+        <div class="ctag s fi">Psoriasis</div>
+        <div class="ctag s fi">Ringworm (Tinea)</div>
+        <div class="ctag s fi">Vitiligo</div>
+        <div class="ctag s fi">Acne Vulgaris</div>
+        <div class="ctag s fi">Chickenpox</div>
+        <div class="ctag s fi">Basal Cell Carcinoma</div>
+      </div>
+    </div>
+
+    <div class="rps">
+      <button class="scanbtn bs" id="sbtn" onclick="goScan()">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M1 4V2h2M10 2h2v2M1 9v2h2M10 11h2v-2"/><circle cx="6.5" cy="6.5" r="2.5"/></svg>
+        Begin Skin Scan
+      </button>
+    </div>
+
+    <div class="rps">
+      <div class="rptitle">Recent Scans</div>
+      <div id="recentScans">
+        <div style="font-size:.62rem;color:var(--muted);padding:10px 0;">Loading...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ CURSOR ══
+const cursor=document.getElementById('cursor'),ring=document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px';});
+(function ar(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(ar);})();
+document.querySelectorAll('a,button,.mopt,.sitem,.ritem').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cursor.style.width='15px';cursor.style.height='15px';ring.style.width='40px';ring.style.height='40px';});
+  el.addEventListener('mouseleave',()=>{cursor.style.width='8px';cursor.style.height='8px';ring.style.width='30px';ring.style.height='30px';});
+});
+
+// ══ THREE.JS SETUP ══
+const container = document.getElementById('viewerEl');
+const canvas = document.getElementById('modelCanvas');
+const getW = () => container.clientWidth;
+const getH = () => container.clientHeight;
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(getW(), getH());
+renderer.setClearColor(0x000000, 0);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.4;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x070810, 0.055);
+
+const camera = new THREE.PerspectiveCamera(32, getW()/getH(), 0.01, 1000);
+camera.position.set(0, 1.5, 5);
+
+// OrbitControls
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.target.set(0, 1.0, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.minDistance = 1.2;
+controls.maxDistance = 9;
+controls.maxPolarAngle = Math.PI * 0.88;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.6;
+controls.update();
+
+// Lights
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const key = new THREE.DirectionalLight(0xEEDDCC, 2.2);
+key.position.set(2, 5, 3); key.castShadow = true;
+key.shadow.mapSize.width = 2048; key.shadow.mapSize.height = 2048;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0x4A9EFF, 0.6);
+fill.position.set(-3, 2, -2); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xC8A96E, 0.5);
+rim.position.set(0, 4, -4); scene.add(rim);
+
+// Module-specific point lights
+const skLight = new THREE.PointLight(0xE8724A, 0, 5); skLight.position.set(1, 1.8, 2.5); scene.add(skLight);
+const orLight = new THREE.PointLight(0x6DD5A0, 0, 3); orLight.position.set(0, 1.8, 2.5); scene.add(orLight);
+const eyLight = new THREE.PointLight(0x7EC8FF, 0, 3); eyLight.position.set(0, 2.0, 2.5); scene.add(eyLight);
+
+// Grid floor
+const grid = new THREE.GridHelper(6, 22, 0x141620, 0x141620);
+grid.position.y = 0; scene.add(grid);
+
+// Platform
+const platGeo = new THREE.CylinderGeometry(0.6, 0.65, 0.05, 40);
+const platMat = new THREE.MeshStandardMaterial({ color:0x1C1E2E, roughness:0.3, metalness:0.9 });
+const platform = new THREE.Mesh(platGeo, platMat);
+platform.position.y = 0.015; platform.receiveShadow = true; scene.add(platform);
+
+// ══ LOAD REAL GLB MODELS ══
+let skinModel = null;
+let boneModel = null;
+let currentView = 'skin';
+let wireOn = false;
+let skinOpacity = 1.0;
+
+const loader = new THREE.GLTFLoader();
+
+function loadModels() {
+  updateLoad(5, 'Loading skin model...');
+
+  loader.load(
+    '/static/models/skin_model.glb',
+    (gltf) => {
+      skinModel = gltf.scene;
+      fitModelToScene(skinModel, 3.2);
+
+      // ── Tag every mesh with a body part name ──────────────────────
+      console.log('[ClarityMed] GLB mesh names found:');
+      skinModel.traverse(c => {
+        if (!c.isMesh) return;
+        c.castShadow    = true;
+        c.receiveShadow = true;
+        if (c.material) {
+          c.material.envMapIntensity = 0.8;
+          if (c.material.map) c.material.map.encoding = THREE.sRGBEncoding;
+        }
+
+        const n = (c.name || '').toLowerCase();
+        console.log('  mesh:', c.name);
+
+        // Assign bodyPart based on mesh name keywords (covers Mixamo,
+        // SketchFab anatomy, Blender anatomy, and generic naming)
+        let bp = '';
+        if (/head|skull|cranium|scalp|face|forehead/.test(n))          bp = 'Head / Scalp';
+        else if (/neck|cervical|throat/.test(n))                        bp = 'Neck / Throat';
+        else if (/left.*shoulder|shoulder.*left|l_shoulder/.test(n))   bp = 'Left Shoulder';
+        else if (/right.*shoulder|shoulder.*right|r_shoulder/.test(n)) bp = 'Right Shoulder';
+        else if (/left.*bicep|left.*upper.*arm|leftarm\b|l_arm|l_upper/.test(n)) bp = 'Left Bicep';
+        else if (/right.*bicep|right.*upper.*arm|rightarm\b|r_arm|r_upper/.test(n)) bp = 'Right Bicep';
+        else if (/left.*forearm|left.*lower.*arm|leftforearm|l_forearm/.test(n)) bp = 'Left Forearm';
+        else if (/right.*forearm|right.*lower.*arm|rightforearm|r_forearm/.test(n)) bp = 'Right Forearm';
+        else if (/left.*elbow|l_elbow/.test(n))    bp = 'Left Elbow';
+        else if (/right.*elbow|r_elbow/.test(n))   bp = 'Right Elbow';
+        else if (/left.*wrist|l_wrist/.test(n))    bp = 'Left Wrist';
+        else if (/right.*wrist|r_wrist/.test(n))   bp = 'Right Wrist';
+        else if (/left.*hand|lefthand|l_hand|left.*finger/.test(n))   bp = 'Left Hand / Fingers';
+        else if (/right.*hand|righthand|r_hand|right.*finger/.test(n))bp = 'Right Hand / Fingers';
+        else if (/left.*chest|left.*pectoral|l_chest/.test(n))  bp = 'Left Chest';
+        else if (/right.*chest|right.*pectoral|r_chest/.test(n))bp = 'Right Chest';
+        else if (/chest|thorax|pectoral|sternum/.test(n))        bp = 'Chest';
+        else if (/left.*hip|l_hip|lefthip/.test(n))  bp = 'Left Hip';
+        else if (/right.*hip|r_hip|righthip/.test(n))bp = 'Right Hip';
+        else if (/hip|pelvis|groin/.test(n))          bp = 'Hip';
+        else if (/abdomen|stomach|belly|abdom|navel/.test(n))    bp = 'Abdomen / Stomach';
+        else if (/spine|torso|trunk|body|back/.test(n))          bp = 'Abdomen / Stomach';
+        else if (/left.*thigh|left.*upper.*leg|leftupleg|l_upleg|l_thigh/.test(n)) bp = 'Left Thigh';
+        else if (/right.*thigh|right.*upper.*leg|rightupleg|r_upleg|r_thigh/.test(n)) bp = 'Right Thigh';
+        else if (/left.*knee|l_knee/.test(n))  bp = 'Left Knee';
+        else if (/right.*knee|r_knee/.test(n)) bp = 'Right Knee';
+        else if (/left.*shin|left.*calf|left.*lower.*leg|leftleg\b|l_leg|l_shin/.test(n)) bp = 'Left Shin / Calf';
+        else if (/right.*shin|right.*calf|right.*lower.*leg|rightleg\b|r_leg|r_shin/.test(n)) bp = 'Right Shin / Calf';
+        else if (/left.*ankle|left.*foot|leftfoot|l_foot/.test(n))  bp = 'Left Ankle / Foot';
+        else if (/right.*ankle|right.*foot|rightfoot|r_foot/.test(n))bp = 'Right Ankle / Foot';
+        else if (/left.*ear|l_ear/.test(n))  bp = 'Left Ear';
+        else if (/right.*ear|r_ear/.test(n)) bp = 'Right Ear';
+        else if (/left.*eye|l_eye/.test(n))  bp = 'Left Eye';
+        else if (/right.*eye|r_eye/.test(n)) bp = 'Right Eye';
+        else if (/nose/.test(n))   bp = 'Nose';
+        else if (/mouth|lip/.test(n)) bp = 'Mouth / Lips';
+        else if (/chin|jaw|mandible/.test(n)) bp = 'Chin / Jaw';
+
+        if (bp) {
+          c.userData.bodyPart = bp;
+          console.log('    → tagged as:', bp);
+        }
+      });
+
+      scene.add(skinModel);
+      updateLoad(60, 'Loading skeleton model...');
+
+      loader.load(
+        '/static/models/bone_model.glb',
+        (gltf2) => {
+          boneModel = gltf2.scene;
+          fitModelToScene(boneModel, 3.2);
+          boneModel.traverse(c => {
+            if (!c.isMesh) return;
+            c.castShadow = true;
+            c.material = new THREE.MeshStandardMaterial({
+              color: 0xE8DEB8, roughness: 0.5, metalness: 0.05,
+              emissive: 0x8898AA, emissiveIntensity: 0.0
+            });
+            // Tag bone model with same logic
+            const n = (c.name || '').toLowerCase();
+            let bp = '';
+            if (/head|skull/.test(n))            bp = 'Head / Scalp';
+            else if (/neck|cervical/.test(n))    bp = 'Neck / Throat';
+            else if (/left.*arm|leftarm/.test(n))bp = 'Left Bicep';
+            else if (/right.*arm|rightarm/.test(n)) bp = 'Right Bicep';
+            else if (/left.*forearm/.test(n))    bp = 'Left Forearm';
+            else if (/right.*forearm/.test(n))   bp = 'Right Forearm';
+            else if (/left.*hand/.test(n))        bp = 'Left Hand / Fingers';
+            else if (/right.*hand/.test(n))       bp = 'Right Hand / Fingers';
+            else if (/spine|chest|thorax/.test(n)) bp = 'Abdomen / Stomach';
+            else if (/hip|pelvis/.test(n))        bp = 'Hip';
+            else if (/left.*upleg|left.*thigh/.test(n)) bp = 'Left Thigh';
+            else if (/right.*upleg|right.*thigh/.test(n)) bp = 'Right Thigh';
+            else if (/left.*leg\b|left.*shin/.test(n))  bp = 'Left Shin / Calf';
+            else if (/right.*leg\b|right.*shin/.test(n))bp = 'Right Shin / Calf';
+            else if (/left.*foot/.test(n))  bp = 'Left Ankle / Foot';
+            else if (/right.*foot/.test(n)) bp = 'Right Ankle / Foot';
+            if (bp) c.userData.bodyPart = bp;
+          });
+          boneModel.visible = false;
+          scene.add(boneModel);
+          updateLoad(100, 'Ready');
+          setTimeout(() => {
+            document.getElementById('lov').classList.add('hidden');
+            document.getElementById('sbeam').classList.add('on');
+            updateLabels('skin');
+          }, 600);
+        },
+        (xhr) => updateLoad(60 + (xhr.loaded/xhr.total)*38, 'Loading skeleton...'),
+        (err) => { console.warn('Bone model error:', err); finishLoading(); }
+      );
+    },
+    (xhr) => { if(xhr.total > 0) updateLoad(5 + (xhr.loaded/xhr.total)*50, 'Loading skin model...'); },
+    (err) => {
+      console.warn('Skin model not found at /static/models/skin_model.glb', err);
+      buildPlaceholder();
+    }
+  );
+}
+
+function updateLoad(pct, txt) {
+  document.getElementById('lprog').style.width = pct + '%';
+  document.getElementById('ltxt').textContent = txt;
+  document.getElementById('lsub').textContent = Math.round(pct) + '% complete';
+}
+
+function finishLoading() {
+  updateLoad(100, 'Ready');
+  setTimeout(() => {
+    document.getElementById('lov').classList.add('hidden');
+    document.getElementById('sbeam').classList.add('on');
+    updateLabels('skin');
+  }, 600);
+}
+
+// Auto center + scale model
+function fitModelToScene(model, targetHeight) {
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const scale = targetHeight / Math.max(size.x, size.y, size.z);
+  model.scale.setScalar(scale);
+  box.setFromObject(model);
+  const newCenter = box.getCenter(new THREE.Vector3());
+  const newMin = box.min;
+  model.position.x -= newCenter.x;
+  model.position.y -= newMin.y;
+  model.position.z -= newCenter.z;
+}
+
+// Placeholder body with NAMED MESHES — each part has userData.bodyPart
+// Raycasting will detect exactly which mesh was clicked regardless of rotation/zoom
+function buildPlaceholder() {
+  updateLoad(80, 'Building body model...');
+  const g = new THREE.Group();
+  const skinMat = new THREE.MeshStandardMaterial({ color:0xC07858, roughness:0.55, metalness:0 });
+
+  function addPart(name, geo, x, y, z, rx=0, ry=0, rz=0) {
+    const m = new THREE.Mesh(geo, skinMat.clone());
+    m.position.set(x, y, z);
+    m.rotation.set(rx, ry, rz);
+    m.castShadow = true;
+    m.userData.bodyPart = name;   // ← KEY: named for raycasting
+    g.add(m);
+    return m;
+  }
+
+  // ── Head & face ──────────────────────────────────────
+  addPart('Head / Scalp',    new THREE.SphereGeometry(.22,32,32),  0, 2.82, 0);
+  addPart('Neck / Throat',   new THREE.CylinderGeometry(.09,.11,.18,20), 0, 2.56, 0);
+
+  // ── Torso ────────────────────────────────────────────
+  addPart('Left Chest',      new THREE.CylinderGeometry(.14,.12,.35,20), -0.12, 2.15, 0);
+  addPart('Right Chest',     new THREE.CylinderGeometry(.14,.12,.35,20),  0.12, 2.15, 0);
+  addPart('Abdomen / Stomach', new THREE.CylinderGeometry(.20,.22,.36,20), 0, 1.72, 0);
+  addPart('Lower Abdomen',   new THREE.CylinderGeometry(.22,.20,.28,20), 0, 1.42, 0);
+
+  // ── Shoulders ────────────────────────────────────────
+  addPart('Left Shoulder',   new THREE.SphereGeometry(.10,16,16),  -0.32, 2.30, 0);
+  addPart('Right Shoulder',  new THREE.SphereGeometry(.10,16,16),   0.32, 2.30, 0);
+
+  // ── Upper arms ───────────────────────────────────────
+  addPart('Left Bicep',      new THREE.CylinderGeometry(.066,.055,.38,16), -0.38, 2.08, 0, .3, 0, .45);
+  addPart('Right Bicep',     new THREE.CylinderGeometry(.066,.055,.38,16),  0.38, 2.08, 0, .3, 0,-.45);
+
+  // ── Elbows ───────────────────────────────────────────
+  addPart('Left Elbow',      new THREE.SphereGeometry(.058,12,12), -0.55, 1.78, 0);
+  addPart('Right Elbow',     new THREE.SphereGeometry(.058,12,12),  0.55, 1.78, 0);
+
+  // ── Forearms ─────────────────────────────────────────
+  addPart('Left Forearm',    new THREE.CylinderGeometry(.052,.043,.35,16), -0.55, 1.56, 0, .2, 0, .6);
+  addPart('Right Forearm',   new THREE.CylinderGeometry(.052,.043,.35,16),  0.55, 1.56, 0, .2, 0,-.6);
+
+  // ── Wrists / Hands ───────────────────────────────────
+  addPart('Left Wrist',      new THREE.SphereGeometry(.044,12,12), -0.66, 1.34, 0);
+  addPart('Right Wrist',     new THREE.SphereGeometry(.044,12,12),  0.66, 1.34, 0);
+  addPart('Left Hand / Fingers',  new THREE.BoxGeometry(.10,.065,.10), -0.68, 1.22, 0);
+  addPart('Right Hand / Fingers', new THREE.BoxGeometry(.10,.065,.10),  0.68, 1.22, 0);
+
+  // ── Hips ─────────────────────────────────────────────
+  addPart('Left Hip',        new THREE.CylinderGeometry(.11,.09,.24,20), -0.14, 1.17, 0, .04, 0, .06);
+  addPart('Right Hip',       new THREE.CylinderGeometry(.11,.09,.24,20),  0.14, 1.17, 0, .04, 0,-.06);
+
+  // ── Knees ────────────────────────────────────────────
+  addPart('Left Knee',       new THREE.SphereGeometry(.075,12,12), -0.14, 0.68, .03);
+  addPart('Right Knee',      new THREE.SphereGeometry(.075,12,12),  0.14, 0.68, .03);
+
+  // ── Shins / Calves ───────────────────────────────────
+  addPart('Left Shin / Calf',  new THREE.CylinderGeometry(.07,.055,.48,20), -0.15, 0.38, 0, -.03, 0, .04);
+  addPart('Right Shin / Calf', new THREE.CylinderGeometry(.07,.055,.48,20),  0.15, 0.38, 0, -.03, 0,-.04);
+
+  // ── Ankles / Feet ────────────────────────────────────
+  addPart('Left Ankle / Foot',  new THREE.BoxGeometry(.10,.055,.20), -0.16, .08, .05);
+  addPart('Right Ankle / Foot', new THREE.BoxGeometry(.10,.055,.20),  0.16, .08, .05);
+
+  // ── Collar bones (visual only) ───────────────────────
+  addPart('Left Shoulder',   new THREE.BoxGeometry(.10,.040,.14), -0.65, 1.52, .02);
+  addPart('Right Shoulder',  new THREE.BoxGeometry(.10,.040,.14),  0.65, 1.52, .02);
+
+  scene.add(g);
+  skinModel = g;
+  finishLoading();
+}
+
+// Start loading
+loadModels();
+
+// ══ VIEW TOGGLE ══
+function setView(v) {
+  currentView = v;
+  document.getElementById('vbFull').className = 'vbtn' + (v==='skin' ? ' vsk' : '');
+  document.getElementById('vbBone').className = 'vbtn' + (v==='bone' ? ' vbn' : '');
+  document.getElementById('xrayWrap').classList.toggle('show', v==='bone');
+
+  if(skinModel) skinModel.visible = (v === 'skin');
+  if(boneModel) {
+    boneModel.visible = (v === 'bone');
+    if(v === 'bone') {
+      // Bone glow effect
+      boneModel.traverse(c => {
+        if(c.isMesh && c.material) {
+          c.material.emissiveIntensity = 0.15;
+          c.material.emissive = new THREE.Color(0x8898BB);
+        }
+      });
+      fill.color.setHex(0x88AACC);
+      fill.intensity = 1.2;
+    } else {
+      fill.color.setHex(0x4A9EFF);
+      fill.intensity = 0.6;
+    }
+  }
+}
+
+// X-Ray slider — fades skin to reveal bone underneath
+function setXray(val) {
+  document.getElementById('xrayVal').textContent = val + '%';
+  const opacity = val / 100;
+  skinOpacity = opacity;
+  if(skinModel) {
+    skinModel.traverse(c => {
+      if(c.isMesh && c.material) {
+        c.material.transparent = opacity < 1;
+        c.material.opacity = opacity;
+      }
+    });
+    skinModel.visible = true;
+    if(boneModel) boneModel.visible = true;
+  }
+}
+
+// ══ MODULE DATA ══
+const mods = {
+  skin: { color:'#E8724A', name:'Skin Disease', acc:'94%', inp:'Clear photo of affected skin area', cls:'s', bsc:'bs', lp:[2,0,0],
+    conds:['Melanoma','Eczema (Atopic Dermatitis)','Psoriasis','Ringworm (Tinea)','Vitiligo','Acne Vulgaris','Chickenpox','Basal Cell Carcinoma'] },
+  oral: { color:'#6DD5A0', name:'Oral Health', acc:'91%', inp:'Photo of open mouth, teeth or tongue', cls:'o', bsc:'bo', lp:[0,2,0],
+    conds:['Oral Cancer','Mouth Ulcer','Oral Thrush','Gum Disease','Tongue Infection','Tooth Decay','Dental Abscess','Geographic Tongue'] },
+  eye:  { color:'#7EC8FF', name:'Eye Disease', acc:'93%', inp:'Close-up eye photo (phone front camera)', cls:'e', bsc:'be', lp:[0,0,2],
+    conds:['Conjunctivitis','Cataracts','Glaucoma','Diabetic Retinopathy','Stye (Hordeolum)','Dry Eye Syndrome'] }
+};
+
+let curMod = 'skin';
+function selectMod(m) {
+  curMod = m;
+  const d = mods[m];
+  // Top buttons
+  document.getElementById('btnSkin').className = 'modb' + (m==='skin' ? ' sk' : '');
+  document.getElementById('btnOral').className = 'modb' + (m==='oral' ? ' or' : '');
+  document.getElementById('btnEye').className  = 'modb' + (m==='eye'  ? ' ey' : '');
+  // Sidebar
+  document.getElementById('ssk').classList.toggle('active', m==='skin');
+  document.getElementById('sor').classList.toggle('active', m==='oral');
+  document.getElementById('sey').classList.toggle('active', m==='eye');
+  // Module opts
+  document.getElementById('msk').className = 'mopt' + (m==='skin' ? ' msk' : '');
+  document.getElementById('mor').className = 'mopt' + (m==='oral' ? ' mor' : '');
+  document.getElementById('mey').className = 'mopt' + (m==='eye'  ? ' mey' : '');
+  // Right panel
+  document.getElementById('iacc').textContent = d.acc;
+  document.getElementById('iinp').textContent = d.inp;
+  document.getElementById('vbname').textContent = d.name;
+  document.getElementById('vbname').style.color = d.color;
+  // Conditions
+  document.getElementById('clist').innerHTML = d.conds.map(c=>`<div class="ctag ${d.cls} fi">${c}</div>`).join('');
+  // Scan button
+  const sb = document.getElementById('sbtn');
+  sb.className = `scanbtn ${d.bsc}`;
+  sb.innerHTML = `<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M1 4V2h2M10 2h2v2M1 9v2h2M10 11h2v-2"/><circle cx="6.5" cy="6.5" r="2.5"/></svg> Begin ${d.name} Scan`;
+
+  // ── TOGGLE VIEW: 3D model vs. module-specific image ──
+  const canvas = document.getElementById('modelCanvas');
+  const sbeam  = document.getElementById('sbeam');
+  const eyeView  = document.getElementById('eyeView');
+  const oralView = document.getElementById('oralView');
+  const vcMark   = document.getElementById('vcMark');
+  const pinLayer = document.getElementById('pinLayer');
+
+  if (m === 'skin') {
+    canvas.style.display  = '';
+    sbeam.style.display   = '';
+    eyeView.classList.remove('active');
+    oralView.classList.remove('active');
+    skLight.intensity = d.lp[0];
+    orLight.intensity = d.lp[1];
+    eyLight.intensity = d.lp[2];
+    updateLabels('skin');
+  } else {
+    canvas.style.display  = 'none';
+    sbeam.style.display   = 'none';
+    eyeView.classList.toggle('active',  m === 'eye');
+    oralView.classList.toggle('active', m === 'oral');
+    skLight.intensity = 0; orLight.intensity = 0; eyLight.intensity = 0;
+    // Clear skin pin if switching away
+    if (pinLayer) { pinLayer.innerHTML = ''; }
+    clearPin();
+    updateLabels('none');
+  }
+  // Always show Mark Location button & reset mark mode
+  vcMark.style.display = '';
+  markMode = false;
+  vcMark.classList.remove('on');
+  document.getElementById('markHint').classList.remove('vis');
+  canvas.style.cursor = 'default';
+}
+
+// ── Click handler for Eye / Oral image views ──
+// Coordinate zone maps for each image (normX 0-1, normY 0-1 → region name)
+const eyeZones = [
+  [0.35,0.65,0.30,0.45,'Upper Eyelid'],
+  [0.35,0.65,0.65,0.80,'Lower Eyelid'],
+  [0.42,0.58,0.44,0.50,'Cornea'],
+  [0.42,0.58,0.50,0.60,'Pupil'],
+  [0.38,0.62,0.42,0.65,'Iris'],
+  [0.10,0.35,0.42,0.60,'Sclera — Left Side'],
+  [0.65,0.90,0.42,0.60,'Sclera — Right Side'],
+  [0.08,0.25,0.52,0.62,'Tear Duct'],
+  [0.30,0.70,0.18,0.35,'Eyebrow'],
+];
+const oralZones = [
+  [0.25,0.75,0.14,0.32,'Upper Teeth'],
+  [0.25,0.75,0.62,0.80,'Lower Teeth'],
+  [0.30,0.70,0.46,0.65,'Tongue'],
+  [0.20,0.80,0.32,0.46,'Upper Gums / Palate'],
+  [0.20,0.80,0.62,0.75,'Lower Gums'],
+  [0.05,0.22,0.32,0.65,'Left Inner Cheek'],
+  [0.78,0.95,0.32,0.65,'Right Inner Cheek'],
+  [0.30,0.70,0.34,0.48,'Palate / Throat'],
+];
+
+function getImageRegion(normX, normY, zones) {
+  for (const [x0,x1,y0,y1,name] of zones) {
+    if (normX >= x0 && normX <= x1 && normY >= y0 && normY <= y1) return name;
+  }
+  return 'Affected Area';
+}
+
+function handleModviewClick(e, mod) {
+  if (!markMode) return;
+  // Find the image element to get its bounding rect
+  const imgEl = mod === 'eye' ? document.getElementById('eyeImg') : document.getElementById('oralImg');
+  const pinLayerEl = mod === 'eye' ? document.getElementById('eyePinLayer') : document.getElementById('oralPinLayer');
+  const hintEl = mod === 'eye' ? document.getElementById('eyeHint') : document.getElementById('oralHint');
+  const imgRect = imgEl.getBoundingClientRect();
+
+  // Click relative to the image
+  const px = e.clientX - imgRect.left;
+  const py = e.clientY - imgRect.top;
+
+  // Only register if click is on the image
+  if (px < 0 || py < 0 || px > imgRect.width || py > imgRect.height) return;
+
+  const normX = px / imgRect.width;
+  const normY = py / imgRect.height;
+  const zones = mod === 'eye' ? eyeZones : oralZones;
+  const region = getImageRegion(normX, normY, zones);
+
+  // Place pin on this layer
+  pinLayerEl.innerHTML = '';
+  const pin = document.createElement('div');
+  pin.className = 'body-pin';
+  pin.style.left = px + 'px';
+  pin.style.top  = py + 'px';
+  pin.innerHTML = `<div class="body-pin-dot"></div><div class="body-pin-ring"></div>
+    <div class="body-pin-label"><strong>${region}</strong><small>Infection site marked</small></div>`;
+  pinLayerEl.appendChild(pin);
+  pinLayerEl.style.pointerEvents = 'none';
+
+  selectedLocation = region;
+  document.getElementById('locInfoName').textContent = region;
+  document.getElementById('locInfo').classList.add('vis');
+  document.getElementById('locEmpty').style.display = 'none';
+  document.getElementById('locBadgeText').textContent = region;
+  document.getElementById('locBadge').classList.add('vis');
+
+  // Exit mark mode
+  markMode = false;
+  document.getElementById('vcMark').classList.remove('on');
+  document.getElementById('markHint').classList.remove('vis');
+  if (hintEl) hintEl.style.display = 'none';
+}
+
+
+
+function updateLabels(m) {
+  document.getElementById('lblSkin').classList.toggle('show', m==='skin');
+  document.getElementById('lblOral').classList.toggle('show', m==='oral');
+  document.getElementById('lblEye').classList.toggle('show', m==='eye');
+}
+
+function toggleAuto() {
+  controls.autoRotate = !controls.autoRotate;
+  document.getElementById('vcAuto').classList.toggle('on', controls.autoRotate);
+}
+function resetCam() {
+  camera.position.set(0, 1.5, 5);
+  controls.target.set(0, 1.0, 0);
+  controls.autoRotate = true;
+  document.getElementById('vcAuto').classList.add('on');
+}
+function toggleWire() {
+  wireOn = !wireOn;
+  document.getElementById('vcWire').classList.toggle('on', wireOn);
+  const model = currentView==='skin' ? skinModel : boneModel;
+  if(model) model.traverse(c=>{ if(c.isMesh) c.material.wireframe = wireOn; });
+}
+function goScan() {
+  const loc = selectedLocation ? `&location=${encodeURIComponent(selectedLocation)}` : '';
+  window.location.href = `/scan?module=${curMod}${loc}`;
+}
+
+// ══ BODY LOCATION PIN SYSTEM ══
+let markMode = false;
+let selectedLocation = null;
+
+// --- Detailed body region map (normalized x,y coords → region name) ---
+// Canvas coordinate system: 0,0 = top-left, 1,1 = bottom-right
+// These zones are tuned for the placeholder figure centered in the canvas
+// Each entry: [xMin, xMax, yMin, yMax, regionName, side]
+// Body zones remapped to match actual 3D figure position in canvas.
+// The model renders with camera at y=1.5, target y=1.0 — the figure
+// occupies roughly the middle 70% of the canvas height (y=0.05 to y=0.90).
+// Each entry: [xMin, xMax, yMin, yMax, regionName, side]
+const bodyZones = [
+  // ── Head & Face (figure top: ~5% to ~20% of canvas) ──
+  [0.38,0.62, 0.05,0.11, 'Head / Scalp',           null],
+  [0.41,0.59, 0.11,0.15, 'Forehead',               null],
+  [0.41,0.48, 0.15,0.20, 'Left Eye',               'left'],
+  [0.52,0.59, 0.15,0.20, 'Right Eye',              'right'],
+  [0.41,0.47, 0.18,0.23, 'Left Cheek',             'left'],
+  [0.53,0.59, 0.18,0.23, 'Right Cheek',            'right'],
+  [0.44,0.56, 0.19,0.22, 'Nose',                   null],
+  [0.43,0.57, 0.22,0.25, 'Mouth / Lips',           null],
+  [0.44,0.56, 0.25,0.28, 'Chin',                   null],
+  [0.39,0.43, 0.22,0.29, 'Left Jaw',               'left'],
+  [0.57,0.61, 0.22,0.29, 'Right Jaw',              'right'],
+  [0.37,0.41, 0.14,0.22, 'Left Ear',               'left'],
+  [0.59,0.63, 0.14,0.22, 'Right Ear',              'right'],
+  // ── Neck (~20-25%) ──
+  [0.43,0.57, 0.28,0.32, 'Neck / Throat',          null],
+  // ── Shoulders (~25-33%) ──
+  [0.29,0.41, 0.28,0.36, 'Left Shoulder',          'left'],
+  [0.59,0.71, 0.28,0.36, 'Right Shoulder',         'right'],
+  // ── Upper Arms (~33-45%) ──
+  [0.22,0.33, 0.34,0.46, 'Left Bicep',             'left'],
+  [0.67,0.78, 0.34,0.46, 'Right Bicep',            'right'],
+  // ── Chest / Upper Torso (~32-45%) ──
+  [0.38,0.50, 0.32,0.43, 'Left Chest',             'left'],
+  [0.50,0.62, 0.32,0.43, 'Right Chest',            'right'],
+  // ── Elbow (~45-52%) ──
+  [0.20,0.31, 0.45,0.53, 'Left Elbow',             'left'],
+  [0.69,0.80, 0.45,0.53, 'Right Elbow',            'right'],
+  // ── Abdomen / Stomach (~43-54%) ── KEY FIX ──
+  [0.40,0.60, 0.43,0.54, 'Abdomen / Stomach',      null],
+  // ── Forearms (~52-62%) ──
+  [0.18,0.30, 0.52,0.62, 'Left Forearm',           'left'],
+  [0.70,0.82, 0.52,0.62, 'Right Forearm',          'right'],
+  // ── Lower Abdomen (~54-62%) ──
+  [0.40,0.60, 0.54,0.62, 'Lower Abdomen',          null],
+  // ── Wrist / Hand (~62-78%) ──
+  [0.16,0.28, 0.62,0.70, 'Left Wrist',             'left'],
+  [0.72,0.84, 0.62,0.70, 'Right Wrist',            'right'],
+  [0.13,0.26, 0.70,0.82, 'Left Hand / Fingers',    'left'],
+  [0.74,0.87, 0.70,0.82, 'Right Hand / Fingers',   'right'],
+  // ── Hip (~62-68%) ──
+  [0.35,0.46, 0.62,0.68, 'Left Hip',               'left'],
+  [0.54,0.65, 0.62,0.68, 'Right Hip',              'right'],
+  // ── Thigh (~68-78%) ──
+  [0.37,0.49, 0.68,0.78, 'Left Thigh',             'left'],
+  [0.51,0.63, 0.68,0.78, 'Right Thigh',            'right'],
+  // ── Knee (~78-84%) ──
+  [0.37,0.49, 0.78,0.84, 'Left Knee',              'left'],
+  [0.51,0.63, 0.78,0.84, 'Right Knee',             'right'],
+  // ── Shin / Calf (~84-91%) ──
+  [0.38,0.49, 0.84,0.91, 'Left Shin / Calf',       'left'],
+  [0.51,0.62, 0.84,0.91, 'Right Shin / Calf',      'right'],
+  // ── Ankle / Foot (~91-98%) ──
+  [0.38,0.49, 0.91,0.98, 'Left Ankle / Foot',      'left'],
+  [0.51,0.62, 0.91,0.98, 'Right Ankle / Foot',     'right'],
+];
+
+function getBodyRegion(normX, normY) {
+  for (const [x0,x1,y0,y1,name] of bodyZones) {
+    if (normX >= x0 && normX <= x1 && normY >= y0 && normY <= y1) return name;
+  }
+  return 'Body / Unspecified Area';
+}
+
+// ══ RAYCASTER — replaces 2D zone map entirely ══════════════════════
+// This fires a ray from the camera through the clicked pixel and detects
+// which named mesh was hit. Works correctly regardless of rotation/zoom.
+const raycaster = new THREE.Raycaster();
+
+function getBodyRegionByRaycast(canvasX, canvasY) {
+  const rect = canvas.getBoundingClientRect();
+  const ndcX =  (canvasX / rect.width)  * 2 - 1;
+  const ndcY = -(canvasY / rect.height) * 2 + 1;
+  raycaster.setFromCamera({ x: ndcX, y: ndcY }, camera);
+
+  const objects = [];
+  if (skinModel) skinModel.traverse(c => { if (c.isMesh) objects.push(c); });
+  if (boneModel) boneModel.traverse(c => { if (c.isMesh) objects.push(c); });
+
+  const hits = raycaster.intersectObjects(objects, false);
+  if (hits.length === 0) return 'Body / Unspecified Area';
+
+  const wx  = hits[0].point.x;
+  const wy  = hits[0].point.y;
+  const part = hits[0].object.userData.bodyPart || '';
+
+  // Always refine using actual world coordinates so that broad
+  // single-mesh arms/legs still show the correct sub-segment
+  return _resolveBodyPart(part, wx, wy);
+}
+
+// Determines the precise body-part label from the hit world position.
+// Uses the tagged mesh name only to determine LEFT vs RIGHT.
+function _resolveBodyPart(taggedPart, x, y) {
+  const absX = Math.abs(x);
+
+  // Determine side from tagged name; fall back to world X sign
+  let side = x < 0 ? 'Left' : 'Right';
+  if (/left/i.test(taggedPart))  side = 'Left';
+  if (/right/i.test(taggedPart)) side = 'Right';
+
+  // ── HEAD & NECK ──────────────────────────────────────────────────
+  if (y > 2.70 || /head|skull|scalp/i.test(taggedPart))
+    return 'Head / Scalp';
+  if (y > 2.48 && absX < 0.20)
+    return 'Neck / Throat';
+  if (/neck|throat|cervical/i.test(taggedPart))
+    return 'Neck / Throat';
+
+  // ── FACE (named only) ────────────────────────────────────────────
+  if (/eye/i.test(taggedPart))      return `${side} Eye`;
+  if (/ear/i.test(taggedPart))      return `${side} Ear`;
+  if (/nose/i.test(taggedPart))     return 'Nose';
+  if (/mouth|lip/i.test(taggedPart))return 'Mouth / Lips';
+  if (/chin|jaw/i.test(taggedPart)) return 'Chin / Jaw';
+
+  // ── ARMS (large X offset OR arm-type mesh hit) ────────────────────
+  const isArm = absX > 0.28 ||
+                /bicep|shoulder|elbow|forearm|wrist|hand.*finger|upper.*arm/i.test(taggedPart);
+  if (isArm) {
+    if (y > 2.38) return `${side} Shoulder`;
+    if (y > 1.95) return `${side} Bicep`;
+    if (y > 1.55) return `${side} Elbow`;
+    if (y > 1.10) return `${side} Forearm`;
+    if (y > 0.72) return `${side} Wrist`;
+    return `${side} Hand / Fingers`;
+  }
+
+  // ── TORSO (centre) ───────────────────────────────────────────────
+  if (y > 2.10) return `${side} Chest`;
+  if (y > 1.65) return 'Abdomen / Stomach';
+  if (y > 1.28) return 'Lower Abdomen';
+
+  // ── LEGS ─────────────────────────────────────────────────────────
+  if (y > 0.98) return `${side} Hip`;
+  if (y > 0.65) return `${side} Thigh`;
+  if (y > 0.42) return `${side} Knee`;
+  if (y > 0.15) return `${side} Shin / Calf`;
+  return `${side} Ankle / Foot`;
+}
+
+function toggleMarkMode() {
+  markMode = !markMode;
+  document.getElementById('vcMark').classList.toggle('on', markMode);
+  document.getElementById('markHint').classList.toggle('vis', markMode);
+  canvas.style.cursor = markMode ? 'crosshair' : 'default';
+  if (markMode) { controls.autoRotate = false; document.getElementById('vcAuto').classList.remove('on'); }
+}
+
+// Canvas click → raycast → detect exact body part
+canvas.addEventListener('click', (e) => {
+  if (!markMode) return;
+  const rect = canvas.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+  const region = getBodyRegionByRaycast(px, py);
+  placePin(px, py, region);
+  selectedLocation = region;
+  document.getElementById('locInfoName').textContent = region;
+  document.getElementById('locInfo').classList.add('vis');
+  document.getElementById('locEmpty').style.display = 'none';
+  document.getElementById('locBadgeText').textContent = region;
+  document.getElementById('locBadge').classList.add('vis');
+});
+
+function placePin(x, y, label) {
+  const layer = document.getElementById('pinLayer');
+  // Remove any existing pin
+  layer.innerHTML = '';
+
+  const pin = document.createElement('div');
+  pin.className = 'body-pin';
+  pin.style.left = x + 'px';
+  pin.style.top  = y + 'px';
+
+  pin.innerHTML = `
+    <div class="body-pin-dot"></div>
+    <div class="body-pin-ring"></div>
+    <div class="body-pin-label">
+      <strong>${label}</strong>
+      <small>Infection site marked</small>
+    </div>
+  `;
+  layer.appendChild(pin);
+
+  // Exit mark mode after placing
+  markMode = false;
+  document.getElementById('vcMark').classList.remove('on');
+  document.getElementById('markHint').classList.remove('vis');
+  canvas.style.cursor = 'default';
+}
+
+function clearPin() {
+  document.getElementById('pinLayer').innerHTML = '';
+  document.getElementById('locInfo').classList.remove('vis');
+  document.getElementById('locEmpty').style.display = '';
+  document.getElementById('locBadge').classList.remove('vis');
+  selectedLocation = null;
+}
+
+// ══ ANIMATE ══
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  const t = clock.getElapsedTime();
+  const activeModel = currentView==='skin' ? skinModel : boneModel;
+  if(activeModel) activeModel.position.y = Math.sin(t*.4)*.015;
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  renderer.setSize(getW(), getH());
+  camera.aspect = getW()/getH();
+  camera.updateProjectionMatrix();
+});
+
+// ══ LOAD REAL RECENT SCANS ══
+function loadRecentScans() {
+  fetch('/api/scans')
+    .then(r => r.json())
+    .then(scans => {
+      const container = document.getElementById('recentScans');
+      if (!scans || scans.length === 0) {
+        container.innerHTML = '<div style="font-size:.62rem;color:var(--muted);padding:10px 0;text-align:center;">No scans yet. Start your first scan!</div>';
+        return;
+      }
+      const icons = { skin: { ico: '🧴', bg: 'rgba(232,114,74,.15)', nm: 'Skin Analysis' },
+                      oral: { ico: '👄', bg: 'rgba(109,213,160,.15)', nm: 'Oral Scan' },
+                      eye:  { ico: '👁️', bg: 'rgba(126,200,255,.15)', nm: 'Eye Scan' } };
+      const riskClass = { low: 'l', medium: 'm', high: 'h', LOW: 'l', MEDIUM: 'm', HIGH: 'h' };
+      const recent = scans.slice(0, 5);
+      container.innerHTML = recent.map(s => {
+        const m = icons[s.module] || { ico: '🔬', bg: 'rgba(255,255,255,.08)', nm: s.module_name || s.module };
+        const risk = s.risk_level || '';
+        const rc = riskClass[risk.toUpperCase()] || 'l';
+        const dt = s.created_at ? new Date(s.created_at).toLocaleDateString('en-IN', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
+        return `<div class="ritem">
+          <div class="rico" style="background:${m.bg}">${m.ico}</div>
+          <div>
+            <div class="rnm">${s.patient_name !== 'N/A' ? s.patient_name + ' — ' : ''}${m.nm}</div>
+            <div class="rdt">${dt}</div>
+          </div>
+          ${risk ? `<div class="rrisk ${rc}">${risk.toUpperCase()}</div>` : ''}
+        </div>`;
+      }).join('');
+    })
+    .catch(() => {
+      document.getElementById('recentScans').innerHTML = '<div style="font-size:.62rem;color:var(--muted);padding:10px 0;">Could not load scans.</div>';
+    });
+}
+loadRecentScans();
+</script>
+</body>
+</html>

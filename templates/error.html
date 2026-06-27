@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Error {{ code }} — ClarityMed AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0a0f1e 0%, #0d1b3e 60%, #091428 100%);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      color: #fff;
+    }
+    .card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px; padding: 3rem 4rem; text-align: center;
+      backdrop-filter: blur(12px); max-width: 520px; width: 90%;
+    }
+    .code { font-size: 6rem; font-weight: 700; color: #17A2B8; line-height: 1; }
+    h1 { font-size: 1.5rem; margin: 1rem 0 0.5rem; }
+    p  { color: rgba(255,255,255,0.6); margin-bottom: 2rem; line-height: 1.6; }
+    a {
+      display: inline-block; padding: 0.75rem 2rem;
+      background: linear-gradient(135deg, #0F4C81, #17A2B8);
+      border-radius: 50px; color: #fff; text-decoration: none;
+      font-weight: 600; transition: opacity 0.2s;
+    }
+    a:hover { opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="code">{{ code }}</div>
+    <h1>{{ 'Page Not Found' if code == 404 else 'Server Error' }}</h1>
+    <p>{{ message }}</p>
+    <a href="/">← Go Home</a>
+  </div>
+</body>
+</html>

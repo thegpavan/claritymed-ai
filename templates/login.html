@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClarityMed AI — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #070810;
+  --bg2: #0C0E1A;
+  --line: rgba(255,255,255,0.06);
+  --text: #E8E6F0;
+  --muted: rgba(232,230,240,0.42);
+  --accent: #4A9EFF;
+  --accent2: #7B6EF6;
+  --gold: #C8A96E;
+  --success: #3DD68C;
+  --danger: #FF5A5A;
+  --serif: 'Cormorant Garamond', Georgia, serif;
+  --sans: 'DM Sans', system-ui, sans-serif;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  overflow: hidden;
+  cursor: none;
+}
+
+/* ── CURSOR ── */
+.cursor { position:fixed; width:8px; height:8px; background:#fff; border-radius:50%; pointer-events:none; z-index:9999; transform:translate(-50%,-50%); transition:width .2s,height .2s,background .2s; mix-blend-mode:difference; }
+.cursor-ring { position:fixed; width:32px; height:32px; border:1px solid rgba(74,158,255,0.5); border-radius:50%; pointer-events:none; z-index:9998; transform:translate(-50%,-50%); transition:all .08s ease; }
+
+/* ── CANVAS BACKGROUND ── */
+#bgCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+/* ── GRID OVERLAY ── */
+.grid-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background-image:
+    linear-gradient(rgba(74,158,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(74,158,255,0.04) 1px, transparent 1px);
+  background-size: 80px 80px;
+  pointer-events: none;
+}
+
+/* ── VIGNETTE ── */
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(7,8,16,0.85) 100%);
+  pointer-events: none;
+}
+
+/* ── MAIN LAYOUT ── */
+.page {
+  position: relative;
+  z-index: 10;
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+/* ── LEFT PANEL ── */
+.left-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 52px 64px;
+  border-right: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+}
+
+.left-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 20% 60%, rgba(74,158,255,0.06) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  opacity: 0;
+  animation: fadeUp .8s .1s forwards;
+}
+
+.logo-mark {
+  width: 36px;
+  height: 36px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.logo-mark svg { width: 100%; height: 100%; }
+
+.logo-text {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  color: var(--text);
+}
+
+.logo-text span {
+  color: var(--accent);
+  font-style: italic;
+}
+
+/* Hero text */
+.hero-text { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 40px 0; }
+
+.eyebrow {
+  font-size: 0.62rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 28px;
+  opacity: 0;
+  animation: fadeUp .8s .3s forwards;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.eyebrow::before {
+  content: '';
+  width: 32px;
+  height: 1px;
+  background: var(--accent);
+  opacity: 0.6;
+}
+
+.main-heading {
+  font-family: var(--serif);
+  font-size: clamp(2.8rem, 4.5vw, 4.2rem);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  margin-bottom: 32px;
+  opacity: 0;
+  animation: fadeUp .8s .5s forwards;
+}
+
+.main-heading em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.main-heading .gold {
+  color: var(--gold);
+  font-style: italic;
+}
+
+.sub-text {
+  font-size: 0.82rem;
+  line-height: 1.9;
+  color: var(--muted);
+  max-width: 380px;
+  opacity: 0;
+  animation: fadeUp .8s .7s forwards;
+  margin-bottom: 48px;
+}
+
+/* Stats row */
+.stats-row {
+  display: flex;
+  gap: 40px;
+  opacity: 0;
+  animation: fadeUp .8s .9s forwards;
+}
+
+.stat-item { }
+.stat-num {
+  font-family: var(--serif);
+  font-size: 1.8rem;
+  font-weight: 300;
+  color: var(--text);
+  display: block;
+  line-height: 1;
+}
+.stat-label {
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 4px;
+  display: block;
+}
+
+/* Module pills */
+.module-pills {
+  display: flex;
+  gap: 10px;
+  opacity: 0;
+  animation: fadeUp .8s 1.1s forwards;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 100px;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.pill-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.pill:nth-child(1) .pill-dot { background: #FF8C69; }
+.pill:nth-child(2) .pill-dot { background: #B8E0FF; }
+.pill:nth-child(3) .pill-dot { background: #A8FFD4; }
+
+/* Footer left */
+.left-footer {
+  font-size: 0.58rem;
+  color: rgba(255,255,255,0.2);
+  letter-spacing: 0.1em;
+  opacity: 0;
+  animation: fadeUp .6s 1.3s forwards;
+}
+
+/* ── RIGHT PANEL ── */
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 52px 64px;
+  position: relative;
+}
+
+.right-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 80% 40%, rgba(123,110,246,0.07) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+/* Form card */
+.form-card {
+  width: 100%;
+  max-width: 400px;
+  opacity: 0;
+  animation: fadeUp 1s .4s forwards;
+}
+
+.form-header {
+  margin-bottom: 44px;
+}
+
+.form-title {
+  font-family: var(--serif);
+  font-size: 2.2rem;
+  font-weight: 300;
+  line-height: 1.1;
+  margin-bottom: 10px;
+}
+
+.form-title em { font-style: italic; color: var(--accent); }
+
+.form-subtitle {
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+/* Form fields */
+.form-group {
+  margin-bottom: 22px;
+  position: relative;
+}
+
+.form-label {
+  display: block;
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.form-input {
+  width: 100%;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 4px;
+  padding: 14px 18px;
+  font-size: 0.88rem;
+  font-family: var(--sans);
+  color: var(--text);
+  outline: none;
+  transition: all .3s;
+  letter-spacing: 0.02em;
+}
+
+.form-input::placeholder { color: rgba(255,255,255,0.2); }
+
+.form-input:focus {
+  border-color: rgba(74,158,255,0.5);
+  background: rgba(74,158,255,0.04);
+  box-shadow: 0 0 0 3px rgba(74,158,255,0.08);
+}
+
+.form-input.error {
+  border-color: rgba(255,90,90,0.5);
+  background: rgba(255,90,90,0.04);
+}
+
+/* Password wrapper */
+.pw-wrap { position: relative; }
+.pw-wrap .form-input { padding-right: 48px; }
+.pw-toggle {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--muted);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  transition: color .2s;
+}
+.pw-toggle:hover { color: var(--text); }
+
+/* Error message */
+.error-msg {
+  font-size: 0.62rem;
+  color: var(--danger);
+  margin-top: 7px;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  letter-spacing: 0.05em;
+}
+.error-msg.show { display: flex; }
+
+/* Submit button */
+.btn-submit {
+  width: 100%;
+  padding: 15px 24px;
+  background: var(--accent);
+  border: none;
+  border-radius: 4px;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #070810;
+  cursor: pointer;
+  transition: all .3s;
+  margin-top: 32px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.btn-submit::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.15);
+  transform: translateX(-100%);
+  transition: transform .4s;
+}
+.btn-submit:hover::before { transform: translateX(0); }
+.btn-submit:hover { transform: translateY(-1px); box-shadow: 0 8px 32px rgba(74,158,255,0.3); }
+.btn-submit:active { transform: translateY(0); }
+
+.btn-submit.loading { pointer-events: none; }
+.btn-spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(7,8,16,0.3);
+  border-top-color: #070810;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  display: none;
+}
+.btn-submit.loading .btn-spinner { display: block; }
+.btn-submit.loading .btn-text { opacity: 0.6; }
+
+/* Divider */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 28px 0;
+}
+.divider-line { flex: 1; height: 1px; background: var(--line); }
+.divider-text { font-size: 0.6rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* Register link */
+.register-link {
+  text-align: center;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.register-link a {
+  color: var(--accent);
+  text-decoration: none;
+  transition: opacity .2s;
+}
+.register-link a:hover { opacity: 0.7; }
+
+/* Privacy note */
+.privacy-note {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.privacy-icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+.privacy-text {
+  font-size: 0.62rem;
+  color: rgba(255,255,255,0.25);
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
+/* ── DECORATIVE CORNER MARKS ── */
+.corner-mark {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  opacity: 0.2;
+}
+.corner-mark.tl { top: 24px; left: 24px; border-top: 1px solid #fff; border-left: 1px solid #fff; }
+.corner-mark.tr { top: 24px; right: 24px; border-top: 1px solid #fff; border-right: 1px solid #fff; }
+.corner-mark.bl { bottom: 24px; left: 24px; border-bottom: 1px solid #fff; border-left: 1px solid #fff; }
+.corner-mark.br { bottom: 24px; right: 24px; border-bottom: 1px solid #fff; border-right: 1px solid #fff; }
+
+/* ── VERTICAL TEXT ── */
+.vertical-text {
+  position: fixed;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-50%) rotate(90deg);
+  font-size: 0.55rem;
+  letter-spacing: 0.4em;
+  color: rgba(255,255,255,0.12);
+  text-transform: uppercase;
+  z-index: 20;
+  white-space: nowrap;
+}
+
+/* ── SUCCESS STATE ── */
+.success-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 24px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .5s;
+}
+.success-overlay.show { opacity: 1; pointer-events: all; }
+.success-circle {
+  width: 80px; height: 80px;
+  border: 1px solid var(--success);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: successPulse 1.5s ease-in-out infinite;
+}
+@keyframes successPulse { 0%,100%{box-shadow:0 0 0 rgba(61,214,140,0)} 50%{box-shadow:0 0 30px rgba(61,214,140,0.2)} }
+.success-text { font-family: var(--serif); font-size: 1.6rem; font-weight: 300; }
+.success-sub { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; }
+.redirect-bar {
+  width: 200px; height: 2px;
+  background: var(--line);
+  margin-top: 8px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.redirect-progress {
+  height: 100%;
+  background: var(--success);
+  width: 0%;
+  transition: width 2s linear;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+@keyframes spin { to{transform:rotate(360deg)} }
+
+/* ── SCAN LINE ── */
+.scan-line {
+  position: fixed;
+  left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(74,158,255,0.2), transparent);
+  animation: scanLine 8s ease-in-out infinite;
+  z-index: 3;
+  pointer-events: none;
+}
+@keyframes scanLine { 0%{top:0%;opacity:0} 10%{opacity:1} 90%{opacity:1} 100%{top:100%;opacity:0} }
+
+/* ── MEDICAL CROSS DECORATION ── */
+.med-cross {
+  position: fixed;
+  opacity: 0.04;
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .page { grid-template-columns: 1fr; overflow-y: auto; }
+  html, body { overflow: auto; }
+  .left-panel { display: none; }
+  .right-panel { min-height: 100vh; }
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<canvas id="bgCanvas"></canvas>
+<div class="grid-overlay"></div>
+<div class="vignette"></div>
+<div class="scan-line"></div>
+<span class="vertical-text">ClarityMed AI — Advanced Medical Diagnostics</span>
+
+<!-- Medical cross decorations -->
+<svg class="med-cross" style="width:120px;height:120px;top:10%;left:5%;" viewBox="0 0 120 120">
+  <rect x="45" y="10" width="30" height="100" fill="white"/>
+  <rect x="10" y="45" width="100" height="30" fill="white"/>
+</svg>
+<svg class="med-cross" style="width:80px;height:80px;bottom:15%;right:8%;" viewBox="0 0 80 80">
+  <rect x="30" y="8" width="20" height="64" fill="white"/>
+  <rect x="8" y="30" width="64" height="20" fill="white"/>
+</svg>
+
+<!-- Success overlay -->
+<div class="success-overlay" id="successOverlay">
+  <div class="success-circle">
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#3DD68C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="6 16 13 23 26 9"/>
+    </svg>
+  </div>
+  <div class="success-text">Welcome back</div>
+  <div class="success-sub">Redirecting to dashboard</div>
+  <div class="redirect-bar"><div class="redirect-progress" id="redirectProgress"></div></div>
+</div>
+
+<div class="page">
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+    <div class="corner-mark tl"></div>
+    <div class="corner-mark bl"></div>
+
+    <!-- Logo -->
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="18" cy="18" r="17" stroke="rgba(74,158,255,0.4)" stroke-width="1"/>
+          <rect x="14" y="7" width="8" height="22" rx="2" fill="rgba(74,158,255,0.8)"/>
+          <rect x="7" y="14" width="22" height="8" rx="2" fill="rgba(74,158,255,0.5)"/>
+          <circle cx="18" cy="18" r="3" fill="#4A9EFF"/>
+        </svg>
+      </div>
+      <span class="logo-text">Clarity<span>Med</span> AI</span>
+    </div>
+
+    <!-- Hero text -->
+    <div class="hero-text">
+      <div class="eyebrow">AI Medical Diagnostics</div>
+
+      <h1 class="main-heading">
+        See beyond<br>
+        the <em>visible</em><br>
+        <span class="gold">surface</span>
+      </h1>
+
+      <p class="sub-text">
+        ClarityMed AI uses deep learning to detect skin diseases,
+        oral health conditions, and eye diseases — instantly, from
+        a single photograph. No clinic required.
+      </p>
+
+      <div class="stats-row">
+        <div class="stat-item">
+          <span class="stat-num">95%</span>
+          <span class="stat-label">Accuracy</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num">3s</span>
+          <span class="stat-label">Analysis</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num">3</span>
+          <span class="stat-label">Modules</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num">0</span>
+          <span class="stat-label">Data stored</span>
+        </div>
+      </div>
+
+      <div style="margin-top: 36px;">
+        <div class="module-pills">
+          <div class="pill"><div class="pill-dot"></div>Skin Disease</div>
+          <div class="pill"><div class="pill-dot"></div>Oral Health</div>
+          <div class="pill"><div class="pill-dot"></div>Eye Disease</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Left footer -->
+    <div class="left-footer">
+      Malnad College of Engineering, Hassan &nbsp;·&nbsp; Dept of CS&BS &nbsp;·&nbsp; 2026
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="corner-mark tr"></div>
+    <div class="corner-mark br"></div>
+
+    <div class="form-card">
+      <div class="form-header">
+        <h2 class="form-title">Sign <em>in</em></h2>
+        <p class="form-subtitle">
+          Access your diagnostic dashboard and medical analysis tools.
+        </p>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <!-- Username -->
+        <div class="form-group">
+          <label class="form-label" for="username">Username or Email</label>
+          <input
+            class="form-input"
+            type="text"
+            id="username"
+            placeholder="Enter your username"
+            autocomplete="username"
+          >
+          <div class="error-msg" id="usernameError">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="5"/><line x1="6" y1="4" x2="6" y2="6.5"/><circle cx="6" cy="8.5" r="0.5" fill="currentColor"/></svg>
+            <span id="usernameErrorText">Please enter your username</span>
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <div class="pw-wrap">
+            <input
+              class="form-input"
+              type="password"
+              id="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+            >
+            <button type="button" class="pw-toggle" onclick="togglePw()" id="pwToggle">
+              <svg id="eyeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+          <div class="error-msg" id="passwordError">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="5"/><line x1="6" y1="4" x2="6" y2="6.5"/><circle cx="6" cy="8.5" r="0.5" fill="currentColor"/></svg>
+            <span id="passwordErrorText">Incorrect password</span>
+          </div>
+        </div>
+
+        <!-- Remember + Forgot -->
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.72rem;color:var(--muted);">
+            <input type="checkbox" id="remember" style="accent-color:var(--accent);width:13px;height:13px;">
+            Remember me
+          </label>
+          <a href="#" style="font-size:0.72rem;color:var(--accent);text-decoration:none;opacity:0.8;">Forgot password?</a>
+        </div>
+
+        <!-- Submit -->
+        <button class="btn-submit" type="submit" id="submitBtn">
+          <div class="btn-spinner"></div>
+          <span class="btn-text">Access Dashboard</span>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M2 7h10M8 3l4 4-4 4"/>
+          </svg>
+        </button>
+      </form>
+
+      <div class="divider">
+        <div class="divider-line"></div>
+        <span class="divider-text">New user</span>
+        <div class="divider-line"></div>
+      </div>
+
+      <div class="register-link">
+        Don't have an account? <a href="#" onclick="showRegister()">Create account</a>
+      </div>
+
+      <!-- Privacy note -->
+      <div class="privacy-note">
+        <svg class="privacy-icon" viewBox="0 0 16 16" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1.2" stroke-linecap="round">
+          <path d="M8 1L2 3.5v5C2 12 5 14.5 8 15c3-0.5 6-3 6-6.5v-5L8 1z"/>
+          <polyline points="5.5 8 7 9.5 10.5 6"/>
+        </svg>
+        <span class="privacy-text">
+          All medical images are processed in memory only and are never stored, logged, or shared. Your privacy is fully protected.
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CURSOR ──
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX; my=e.clientY;
+  cursor.style.left=mx+'px'; cursor.style.top=my+'px';
+});
+(function ar(){
+  rx+=(mx-rx)*.1; ry+=(my-ry)*.1;
+  ring.style.left=rx+'px'; ring.style.top=ry+'px';
+  requestAnimationFrame(ar);
+})();
+document.querySelectorAll('a,button,.form-input').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cursor.style.width='16px';cursor.style.height='16px';ring.style.width='44px';ring.style.height='44px';});
+  el.addEventListener('mouseleave',()=>{cursor.style.width='8px';cursor.style.height='8px';ring.style.width='32px';ring.style.height='32px';});
+});
+
+// ── CANVAS BACKGROUND ──
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// Floating particles
+const particles = Array.from({length: 60}, () => ({
+  x: Math.random() * canvas.width,
+  y: Math.random() * canvas.height,
+  r: 0.5 + Math.random() * 1.5,
+  vx: (Math.random() - 0.5) * 0.3,
+  vy: -0.1 - Math.random() * 0.3,
+  alpha: 0.1 + Math.random() * 0.4,
+  color: Math.random() > 0.5 ? '74,158,255' : '123,110,246'
+}));
+
+// DNA helix points
+const helixPoints = Array.from({length: 20}, (_, i) => ({
+  t: i / 20,
+  speed: 0.003 + Math.random() * 0.002
+}));
+
+let frame = 0;
+function drawBg() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Deep radial glow
+  const grd = ctx.createRadialGradient(canvas.width*.7, canvas.height*.3, 0, canvas.width*.7, canvas.height*.3, canvas.width*.6);
+  grd.addColorStop(0, 'rgba(74,158,255,0.04)');
+  grd.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  const grd2 = ctx.createRadialGradient(canvas.width*.2, canvas.height*.7, 0, canvas.width*.2, canvas.height*.7, canvas.width*.5);
+  grd2.addColorStop(0, 'rgba(123,110,246,0.04)');
+  grd2.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grd2;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // Particles
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if(p.y < -5) { p.y = canvas.height + 5; p.x = Math.random()*canvas.width; }
+    if(p.x < -5) p.x = canvas.width+5;
+    if(p.x > canvas.width+5) p.x = -5;
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(${p.color},${p.alpha})`;
+    ctx.fill();
+  });
+
+  // Subtle connection lines between nearby particles
+  for(let i=0;i<particles.length;i++){
+    for(let j=i+1;j<particles.length;j++){
+      const dx=particles[i].x-particles[j].x;
+      const dy=particles[i].y-particles[j].y;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<80){
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x,particles[i].y);
+        ctx.lineTo(particles[j].x,particles[j].y);
+        ctx.strokeStyle=`rgba(74,158,255,${0.04*(1-dist/80)})`;
+        ctx.lineWidth=0.5;
+        ctx.stroke();
+      }
+    }
+  }
+
+  // DNA helix on left side
+  const helixX = canvas.width * 0.1;
+  const helixH = canvas.height * 0.6;
+  const helixTop = canvas.height * 0.2;
+  for(let i=0;i<30;i++){
+    const t = (i/30 + frame*0.005) % 1;
+    const y = helixTop + t * helixH;
+    const x1 = helixX + Math.sin(t * Math.PI * 4) * 18;
+    const x2 = helixX + Math.sin(t * Math.PI * 4 + Math.PI) * 18;
+    const alpha = 0.08 + Math.abs(Math.sin(t*Math.PI*4)) * 0.12;
+
+    ctx.beginPath();
+    ctx.arc(x1, y, 2, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(74,158,255,${alpha})`;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(x2, y, 2, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(123,110,246,${alpha})`;
+    ctx.fill();
+
+    if(i % 3 === 0) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x2, y);
+      ctx.strokeStyle = `rgba(200,169,110,${alpha*0.6})`;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+  }
+
+  frame++;
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+window.addEventListener('resize',()=>{
+  canvas.width=window.innerWidth;
+  canvas.height=window.innerHeight;
+});
+
+// ── PASSWORD TOGGLE ──
+let pwVisible = false;
+function togglePw() {
+  pwVisible = !pwVisible;
+  const inp = document.getElementById('password');
+  const icon = document.getElementById('eyeIcon');
+  inp.type = pwVisible ? 'text' : 'password';
+  icon.innerHTML = pwVisible
+    ? '<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
+    : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+}
+
+// ── LOGIN HANDLER ──
+function handleLogin(e) {
+  e.preventDefault();
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const btn = document.getElementById('submitBtn');
+
+  // Clear errors
+  document.getElementById('usernameError').classList.remove('show');
+  document.getElementById('passwordError').classList.remove('show');
+  document.getElementById('username').classList.remove('error');
+  document.getElementById('password').classList.remove('error');
+
+  // Validate
+  let valid = true;
+  if(!username) {
+    document.getElementById('usernameError').classList.add('show');
+    document.getElementById('username').classList.add('error');
+    valid = false;
+  }
+  if(!password) {
+    document.getElementById('passwordError').classList.add('show');
+    document.getElementById('password').classList.add('error');
+    valid = false;
+  }
+  if(!valid) return;
+
+  // Loading state
+  btn.classList.add('loading');
+  btn.querySelector('.btn-text').textContent = 'Verifying...';
+
+  // Real login via Flask
+  fetch('/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  })
+  .then(r => r.json())
+  .then(data => {
+    btn.classList.remove('loading');
+    btn.querySelector('.btn-text').textContent = 'Access Dashboard';
+    if (data.success) {
+      const overlay = document.getElementById('successOverlay');
+      overlay.classList.add('show');
+      setTimeout(() => {
+        document.getElementById('redirectProgress').style.width = '100%';
+      }, 100);
+      setTimeout(() => {
+        window.location.href = data.redirect || '/dashboard';
+      }, 2200);
+    } else {
+      // Show error message on password or username field
+      const errMsg = data.error || 'Login failed';
+      if (errMsg.toLowerCase().includes('user') || errMsg.toLowerCase().includes('found')) {
+        document.getElementById('usernameErrorText').textContent = errMsg;
+        document.getElementById('usernameError').classList.add('show');
+        document.getElementById('username').classList.add('error');
+      } else {
+        document.getElementById('passwordErrorText').textContent = errMsg;
+        document.getElementById('passwordError').classList.add('show');
+        document.getElementById('password').classList.add('error');
+      }
+    }
+  })
+  .catch(() => {
+    btn.classList.remove('loading');
+    btn.querySelector('.btn-text').textContent = 'Access Dashboard';
+    document.getElementById('passwordErrorText').textContent = 'Server error. Please try again.';
+    document.getElementById('passwordError').classList.add('show');
+  });
+}
+
+// ── REGISTER MODAL ──
+function showRegister() {
+  document.getElementById('registerModal').style.display = 'flex';
+}
+function closeRegister() {
+  document.getElementById('registerModal').style.display = 'none';
+  document.getElementById('regError').textContent = '';
+  document.getElementById('regError').style.display = 'none';
+  document.getElementById('regSuccess').style.display = 'none';
+  document.getElementById('regUsername').value = '';
+  document.getElementById('regEmail').value = '';
+  document.getElementById('regPassword').value = '';
+}
+function handleRegister(e) {
+  e.preventDefault();
+  const username = document.getElementById('regUsername').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const password = document.getElementById('regPassword').value;
+  const btn = document.getElementById('regSubmitBtn');
+  const errDiv = document.getElementById('regError');
+  const sucDiv = document.getElementById('regSuccess');
+  errDiv.style.display = 'none';
+  sucDiv.style.display = 'none';
+  if (!username || !email || !password) {
+    errDiv.textContent = 'Please fill all fields.';
+    errDiv.style.display = 'flex';
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Creating...';
+  fetch('/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, email, password })
+  })
+  .then(r => r.json())
+  .then(data => {
+    btn.disabled = false;
+    btn.textContent = 'Create Account';
+    if (data.success) {
+      sucDiv.textContent = data.message || 'Account created! Please login.';
+      sucDiv.style.display = 'flex';
+      setTimeout(() => closeRegister(), 2000);
+    } else {
+      errDiv.textContent = data.error || 'Registration failed.';
+      errDiv.style.display = 'flex';
+    }
+  })
+  .catch(() => {
+    btn.disabled = false;
+    btn.textContent = 'Create Account';
+    errDiv.textContent = 'Server error. Please try again.';
+    errDiv.style.display = 'flex';
+  });
+}
+
+// ── INPUT ANIMATIONS ──
+document.querySelectorAll('.form-input').forEach(inp => {
+  inp.addEventListener('focus', () => {
+    ring.style.borderColor = 'rgba(74,158,255,0.6)';
+  });
+  inp.addEventListener('blur', () => {
+    ring.style.borderColor = 'rgba(74,158,255,0.4)';
+  });
+});
+</script>
+
+<!-- ── REGISTER MODAL ── -->
+<style>
+.reg-modal-bg {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(7,8,16,0.88);
+  backdrop-filter: blur(8px);
+  align-items: center;
+  justify-content: center;
+}
+.reg-modal {
+  background: #0C0E1A;
+  border: 1px solid rgba(74,158,255,0.18);
+  border-radius: 8px;
+  padding: 44px 48px;
+  width: 100%;
+  max-width: 420px;
+  position: relative;
+  animation: fadeUp .4s ease forwards;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.6);
+}
+.reg-modal-close {
+  position: absolute;
+  top: 16px; right: 18px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 1.3rem;
+  cursor: pointer;
+  line-height: 1;
+  transition: color .2s;
+}
+.reg-modal-close:hover { color: var(--text); }
+.reg-modal-title {
+  font-family: var(--serif);
+  font-size: 1.9rem;
+  font-weight: 300;
+  margin-bottom: 8px;
+}
+.reg-modal-title em { font-style: italic; color: var(--accent); }
+.reg-modal-sub {
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-bottom: 30px;
+  line-height: 1.6;
+}
+.reg-msg {
+  font-size: 0.72rem;
+  padding: 10px 14px;
+  border-radius: 4px;
+  margin-bottom: 14px;
+  align-items: center;
+  gap: 7px;
+  letter-spacing: 0.04em;
+}
+.reg-msg.err { background: rgba(255,90,90,0.08); border: 1px solid rgba(255,90,90,0.3); color: #FF7A7A; }
+.reg-msg.suc { background: rgba(61,214,140,0.08); border: 1px solid rgba(61,214,140,0.3); color: #3DD68C; }
+#regSubmitBtn {
+  width: 100%;
+  padding: 14px;
+  background: var(--accent);
+  border: none;
+  border-radius: 4px;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #070810;
+  cursor: pointer;
+  transition: all .3s;
+  margin-top: 8px;
+}
+#regSubmitBtn:hover { opacity: .88; transform: translateY(-1px); box-shadow: 0 8px 28px rgba(74,158,255,.28); }
+#regSubmitBtn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+</style>
+
+<div class="reg-modal-bg" id="registerModal">
+  <div class="reg-modal">
+    <button class="reg-modal-close" onclick="closeRegister()">✕</button>
+    <div class="reg-modal-title">Create <em>account</em></div>
+    <div class="reg-modal-sub">Join ClarityMed AI to access diagnostic tools.</div>
+    <div class="reg-msg err" id="regError" style="display:none;"></div>
+    <div class="reg-msg suc" id="regSuccess" style="display:none;"></div>
+    <form onsubmit="handleRegister(event)">
+      <div class="form-group">
+        <label class="form-label" for="regUsername">Username</label>
+        <input class="form-input" type="text" id="regUsername" placeholder="Choose a username" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="regEmail">Email</label>
+        <input class="form-input" type="email" id="regEmail" placeholder="your@email.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="regPassword">Password</label>
+        <input class="form-input" type="password" id="regPassword" placeholder="Create a password" autocomplete="new-password">
+      </div>
+      <button type="submit" id="regSubmitBtn">Create Account</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

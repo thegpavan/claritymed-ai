@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClarityMed AI — Scan History</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#070810;--bg2:#0C0E1A;--bg3:#10121E;
+  --line:rgba(255,255,255,0.06);
+  --text:#E8E6F0;--muted:rgba(232,230,240,0.42);
+  --accent:#4A9EFF;--gold:#C8A96E;
+  --skin:#E8724A;--oral:#6DD5A0;--eye:#7EC8FF;
+  --success:#3DD68C;--danger:#FF5A5A;--warn:#FFC107;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'DM Sans',system-ui,sans-serif;
+}
+html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);overflow-x:hidden;cursor:none;}
+.cursor{position:fixed;width:8px;height:8px;background:#fff;border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:difference;transition:width .2s,height .2s;}
+.cursor-ring{position:fixed;width:30px;height:30px;border:1px solid rgba(74,158,255,0.4);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .08s ease;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(74,158,255,0.022) 1px,transparent 1px),linear-gradient(90deg,rgba(74,158,255,0.022) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;z-index:0;}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:54px;border-bottom:1px solid var(--line);background:rgba(7,8,16,0.97);backdrop-filter:blur(20px);}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
+.nav-logo svg{width:22px;height:22px;}
+.nlt{font-family:var(--serif);font-size:.95rem;letter-spacing:.05em;color:var(--text);}
+.nlt span{color:var(--accent);font-style:italic;}
+.nav-links{display:flex;align-items:center;gap:8px;}
+.nav-link{padding:6px 14px;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-decoration:none;transition:color .3s;border-radius:2px;}
+.nav-link:hover{color:var(--text);}
+.nav-link.active{color:var(--accent);}
+.nav-btn{padding:6px 16px;background:var(--accent);border:none;font-family:var(--sans);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:#070810;cursor:pointer;font-weight:500;border-radius:2px;text-decoration:none;transition:all .3s;}
+.nav-btn:hover{opacity:.85;}
+
+/* MAIN */
+.main{padding:88px 0 80px;min-height:100vh;position:relative;z-index:1;}
+.container{max-width:1100px;margin:0 auto;padding:0 32px;}
+
+/* PAGE HEADER */
+.page-header{margin-bottom:48px;}
+.ph-eyebrow{font-size:.6rem;letter-spacing:.4em;text-transform:uppercase;color:var(--accent);margin-bottom:16px;display:flex;align-items:center;gap:12px;}
+.ph-eyebrow::before{content:'';width:24px;height:1px;background:var(--accent);opacity:.5;}
+.ph-title{font-family:var(--serif);font-size:clamp(2.2rem,4vw,3.5rem);font-weight:300;line-height:1.1;margin-bottom:12px;}
+.ph-title em{font-style:italic;color:var(--accent);}
+.ph-sub{font-size:.78rem;color:var(--muted);}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:40px;}
+.stat-card{padding:20px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);transition:border-color .3s;}
+.stat-card:hover{border-color:rgba(74,158,255,.2);}
+.stat-lbl{font-size:.55rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.stat-val{font-family:var(--serif);font-size:2rem;font-weight:300;line-height:1;}
+.stat-val.ac{color:var(--accent);}
+.stat-val.sk{color:var(--skin);}
+.stat-val.or{color:var(--oral);}
+.stat-val.ey{color:var(--eye);}
+
+/* FILTER BAR */
+.filter-bar{display:flex;align-items:center;gap:10px;margin-bottom:24px;flex-wrap:wrap;}
+.filter-btn{padding:7px 16px;border:1px solid var(--line);background:transparent;font-family:var(--sans);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);cursor:pointer;border-radius:2px;transition:all .3s;}
+.filter-btn:hover{border-color:rgba(255,255,255,.18);color:var(--text);}
+.filter-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(74,158,255,.08);}
+.filter-btn.fsk.active{border-color:var(--skin);color:var(--skin);background:rgba(232,114,74,.08);}
+.filter-btn.for.active{border-color:var(--oral);color:var(--oral);background:rgba(109,213,160,.08);}
+.filter-btn.fey.active{border-color:var(--eye);color:var(--eye);background:rgba(126,200,255,.08);}
+.filter-sep{flex:1;}
+.search-box{padding:7px 14px;border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:2px;font-family:var(--sans);font-size:.68rem;color:var(--text);outline:none;width:220px;transition:border-color .3s;}
+.search-box::placeholder{color:rgba(255,255,255,.2);}
+.search-box:focus{border-color:rgba(74,158,255,.4);}
+
+/* SCAN CARDS GRID */
+.scans-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;}
+.scan-card{border:1px solid var(--line);border-radius:6px;background:var(--bg2);overflow:hidden;transition:all .35s;position:relative;}
+.scan-card:hover{border-color:rgba(255,255,255,.14);transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,0,0,.4);}
+.sc-header{padding:16px 18px 12px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);}
+.sc-module-dot{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.sc-module-dot.sk{background:rgba(232,114,74,.15);}
+.sc-module-dot.or{background:rgba(109,213,160,.15);}
+.sc-module-dot.ey{background:rgba(126,200,255,.15);}
+.sc-report-id{font-size:.56rem;letter-spacing:.14em;color:var(--muted);margin-bottom:2px;}
+.sc-condition{font-size:.8rem;font-weight:500;color:var(--text);line-height:1.3;}
+.sc-risk{margin-left:auto;flex-shrink:0;}
+.risk-pill{padding:4px 12px;border-radius:20px;font-size:.55rem;letter-spacing:.1em;font-weight:500;}
+.risk-pill.LOW{background:rgba(61,214,140,.12);color:#3DD68C;border:1px solid rgba(61,214,140,.2);}
+.risk-pill.MEDIUM{background:rgba(255,193,7,.12);color:#FFC107;border:1px solid rgba(255,193,7,.2);}
+.risk-pill.HIGH{background:rgba(255,90,90,.12);color:#FF5A5A;border:1px solid rgba(255,90,90,.2);}
+.risk-pill.CRITICAL{background:rgba(255,0,0,.15);color:#FF2222;border:1px solid rgba(255,0,0,.25);}
+
+.sc-body{padding:14px 18px;}
+.sc-meta-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.sc-meta{font-size:.6rem;color:var(--muted);}
+.sc-meta strong{display:block;font-size:.7rem;color:var(--text);font-weight:400;margin-top:2px;}
+
+/* Confidence gauge */
+.conf-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.conf-lbl{font-size:.55rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);white-space:nowrap;}
+.conf-track{flex:1;height:3px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;}
+.conf-fill{height:100%;border-radius:2px;transition:width 1s ease .2s;}
+.conf-val{font-size:.65rem;color:var(--text);white-space:nowrap;min-width:36px;text-align:right;}
+
+.sc-footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;}
+.sc-date{font-size:.58rem;color:var(--muted);}
+.sc-actions{display:flex;gap:6px;}
+.sa-btn{padding:5px 13px;border:1px solid var(--line);font-family:var(--sans);font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer;background:transparent;border-radius:2px;transition:all .3s;display:flex;align-items:center;gap:5px;text-decoration:none;}
+.sa-btn:hover{border-color:rgba(255,255,255,.2);color:var(--text);}
+.sa-btn.primary{border-color:var(--accent);color:var(--accent);}
+.sa-btn.primary:hover{background:rgba(74,158,255,.08);}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:80px 40px;border:1px dashed rgba(255,255,255,.08);border-radius:6px;}
+.empty-icon{font-size:52px;margin-bottom:20px;opacity:.4;}
+.empty-title{font-family:var(--serif);font-size:1.8rem;font-weight:300;margin-bottom:10px;color:var(--muted);}
+.empty-sub{font-size:.75rem;color:rgba(255,255,255,.2);margin-bottom:28px;}
+.empty-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;background:var(--accent);border:none;font-family:var(--sans);font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;color:#070810;font-weight:500;cursor:pointer;border-radius:2px;text-decoration:none;transition:all .3s;}
+.empty-btn:hover{opacity:.85;transform:translateY(-1px);}
+
+/* RECOMMENDATION EXPAND */
+.sc-rec{font-size:.65rem;color:var(--muted);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+
+/* ANIMATION */
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.scan-card{animation:fadeUp .4s ease both;}
+
+@media(max-width:768px){
+  .stats-row{grid-template-columns:1fr 1fr;}
+  .container{padding:0 18px;}
+  nav{padding:0 18px;}
+  .filter-bar{gap:6px;}
+}
+</style>
+</head>
+<body>
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<nav>
+  <a class="nav-logo" href="/dashboard">
+    <svg viewBox="0 0 22 22" fill="none">
+      <circle cx="11" cy="11" r="10" stroke="rgba(74,158,255,.4)" stroke-width="1"/>
+      <rect x="8.5" y="3.5" width="5" height="15" rx="1.5" fill="rgba(74,158,255,.8)"/>
+      <rect x="3.5" y="8.5" width="15" height="5" rx="1.5" fill="rgba(74,158,255,.5)"/>
+      <circle cx="11" cy="11" r="2" fill="#4A9EFF"/>
+    </svg>
+    <span class="nlt">Clarity<span>Med</span> AI</span>
+  </a>
+  <div class="nav-links">
+    <a class="nav-link" href="/dashboard">Dashboard</a>
+    <a class="nav-link active" href="/history">History</a>
+    <a class="nav-link" href="/scan">New Scan</a>
+    <a class="nav-btn" href="/scan">+ Scan Now</a>
+    <a class="nav-link" href="/logout" style="margin-left:8px;">Logout</a>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="container">
+
+    <!-- PAGE HEADER -->
+    <div class="page-header">
+      <div class="ph-eyebrow">Medical Records</div>
+      <h1 class="ph-title">Your Scan <em>History</em></h1>
+      <p class="ph-sub">All past AI diagnoses for <strong>{{ username }}</strong> — click any scan to download the report.</p>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-row" id="statsRow">
+      <div class="stat-card">
+        <div class="stat-lbl">Total Scans</div>
+        <div class="stat-val ac" id="statTotal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Skin Scans</div>
+        <div class="stat-val sk" id="statSkin">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Oral Scans</div>
+        <div class="stat-val or" id="statOral">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Eye Scans</div>
+        <div class="stat-val ey" id="statEye">0</div>
+      </div>
+    </div>
+
+    <!-- FILTER BAR -->
+    <div class="filter-bar">
+      <button class="filter-btn active" id="fAll" onclick="applyFilter('all')">All</button>
+      <button class="filter-btn fsk" id="fSkin" onclick="applyFilter('skin')">🧴 Skin</button>
+      <button class="filter-btn for" id="fOral" onclick="applyFilter('oral')">👄 Oral</button>
+      <button class="filter-btn fey" id="fEye" onclick="applyFilter('eye')">👁️ Eye</button>
+      <button class="filter-btn" id="fHigh" onclick="applyFilter('high')">⚠ High Risk</button>
+      <div class="filter-sep"></div>
+      <input type="text" class="search-box" id="searchBox" placeholder="Search condition or patient..." oninput="doSearch(this.value)">
+    </div>
+
+    <!-- SCANS GRID -->
+    <div class="scans-grid" id="scansGrid"></div>
+
+  </div>
+</div>
+
+<script>
+// ══ CURSOR ══
+const cursor=document.getElementById('cursor'),ring=document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px';});
+(function ar(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(ar);})();
+
+// ══ DATA FROM FLASK ══
+const allScans = {{ scans | tojson }};
+
+// ══ MODULE META ══
+const modMeta = {
+  skin:  { emoji:'🧴', cls:'sk', color:'var(--skin)',  label:'Skin Disease'  },
+  oral:  { emoji:'👄', cls:'or', color:'var(--oral)',  label:'Oral Health'   },
+  eye:   { emoji:'👁️', cls:'ey', color:'var(--eye)',   label:'Eye Disease'   },
+};
+
+// ══ STATS ══
+function computeStats(scans) {
+  document.getElementById('statTotal').textContent = scans.length;
+  document.getElementById('statSkin').textContent  = scans.filter(s=>s.module==='skin').length;
+  document.getElementById('statOral').textContent  = scans.filter(s=>s.module==='oral').length;
+  document.getElementById('statEye').textContent   = scans.filter(s=>s.module==='eye').length;
+}
+
+// ══ RENDER ══
+function formatDate(str) {
+  if (!str) return '—';
+  const d = new Date(str);
+  return d.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) +
+         '  ' + d.toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit'});
+}
+
+function confColor(conf) {
+  if (conf >= 85) return 'var(--success)';
+  if (conf >= 65) return 'var(--warn)';
+  return 'var(--danger)';
+}
+
+function renderCards(scans) {
+  const grid = document.getElementById('scansGrid');
+  if (!scans.length) {
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-icon">🔬</div>
+        <div class="empty-title">No scans found</div>
+        <div class="empty-sub">Try adjusting your filters, or start a new scan below.</div>
+        <a class="empty-btn" href="/scan">+ Start New Scan</a>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = scans.map((s, i) => {
+    const m = modMeta[s.module] || {emoji:'🔬', cls:'sk', color:'var(--accent)', label:s.module};
+    const risk = (s.risk_level || 'LOW').toUpperCase();
+    const conf = parseFloat(s.confidence) || 0;
+    const confW = Math.min(conf, 100);
+    const rec = s.recommendation || '';
+
+    return `
+    <div class="scan-card" style="animation-delay:${i*0.06}s" data-module="${s.module}" data-risk="${risk}" data-condition="${(s.condition_detected||'').toLowerCase()}" data-patient="${(s.patient_name||'').toLowerCase()}">
+      <div class="sc-header">
+        <div class="sc-module-dot ${m.cls}">${m.emoji}</div>
+        <div>
+          <div class="sc-report-id">${s.report_id || '—'} · ${m.label}</div>
+          <div class="sc-condition">${s.condition_detected || 'Unknown'}</div>
+        </div>
+        <div class="sc-risk"><span class="risk-pill ${risk}">${risk}</span></div>
+      </div>
+      <div class="sc-body">
+        <div class="sc-meta-row">
+          <div class="sc-meta">Patient<strong>${s.patient_name || '—'}</strong></div>
+          <div class="sc-meta">Age / Gender<strong>${s.patient_age || '—'} · ${s.patient_gender || '—'}</strong></div>
+          <div class="sc-meta">Location<strong>${s.patient_location || '—'}</strong></div>
+          <div class="sc-meta">Duration<strong>${s.duration || '—'}</strong></div>
+        </div>
+        <div class="conf-row">
+          <span class="conf-lbl">Confidence</span>
+          <div class="conf-track"><div class="conf-fill" style="width:0%;background:${confColor(conf)}" data-w="${confW}"></div></div>
+          <span class="conf-val">${conf}%</span>
+        </div>
+        ${rec ? `<div class="sc-rec">${rec}</div>` : ''}
+      </div>
+      <div class="sc-footer">
+        <span class="sc-date">${formatDate(s.created_at)}</span>
+        <div class="sc-actions">
+          <a class="sa-btn primary" href="/report/download/${s.report_id}" title="Download PDF Report">
+            <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M5.5 1v6M3 5l2.5 2.5L8 5M1 9v1a1 1 0 001 1h7a1 1 0 001-1V9"/></svg>
+            PDF
+          </a>
+          <a class="sa-btn" href="/scan?module=${s.module}" title="Scan same module again">Rescan</a>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Animate confidence bars after render
+  setTimeout(() => {
+    document.querySelectorAll('.conf-fill').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+  }, 100);
+
+  // Cursor enlargement for interactive elements
+  document.querySelectorAll('a,button,.scan-card,.sa-btn,.filter-btn').forEach(el => {
+    el.addEventListener('mouseenter', () => { cursor.style.width='15px'; cursor.style.height='15px'; ring.style.width='38px'; ring.style.height='38px'; });
+    el.addEventListener('mouseleave', () => { cursor.style.width='8px';  cursor.style.height='8px';  ring.style.width='30px'; ring.style.height='30px'; });
+  });
+}
+
+// ══ FILTER ══
+let curFilter = 'all';
+let curSearch = '';
+
+function applyFilter(f) {
+  curFilter = f;
+  ['fAll','fSkin','fOral','fEye','fHigh'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('active');
+  });
+  const ids = {all:'fAll', skin:'fSkin', oral:'fOral', eye:'fEye', high:'fHigh'};
+  if (ids[f]) document.getElementById(ids[f]).classList.add('active');
+  renderFiltered();
+}
+
+function doSearch(val) {
+  curSearch = val.toLowerCase().trim();
+  renderFiltered();
+}
+
+function renderFiltered() {
+  let filtered = allScans;
+  if (curFilter === 'high')  filtered = filtered.filter(s => ['HIGH','CRITICAL'].includes((s.risk_level||'').toUpperCase()));
+  else if (curFilter !== 'all') filtered = filtered.filter(s => s.module === curFilter);
+  if (curSearch) {
+    filtered = filtered.filter(s =>
+      (s.condition_detected||'').toLowerCase().includes(curSearch) ||
+      (s.patient_name||'').toLowerCase().includes(curSearch) ||
+      (s.report_id||'').toLowerCase().includes(curSearch)
+    );
+  }
+  renderCards(filtered);
+}
+
+// ══ INIT ══
+computeStats(allScans);
+renderFiltered();
+</script>
+</body>
+</html>

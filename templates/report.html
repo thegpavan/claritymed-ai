@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClarityMed AI — Report</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#070810;--bg2:#0C0E1A;--bg3:#10121E;
+  --line:rgba(255,255,255,0.06);
+  --text:#E8E6F0;--muted:rgba(232,230,240,0.42);
+  --accent:#4A9EFF;--gold:#C8A96E;
+  --skin:#E8724A;--oral:#6DD5A0;--eye:#7EC8FF;
+  --success:#3DD68C;--danger:#FF5A5A;--warn:#FFC107;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'DM Sans',system-ui,sans-serif;
+}
+html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);overflow-x:hidden;cursor:none;}
+.cursor{position:fixed;width:8px;height:8px;background:#fff;border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:difference;transition:width .2s,height .2s;}
+.cursor-ring{position:fixed;width:30px;height:30px;border:1px solid rgba(74,158,255,0.4);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .08s ease;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(74,158,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(74,158,255,.025) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;z-index:0;}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:54px;border-bottom:1px solid var(--line);background:rgba(7,8,16,.97);backdrop-filter:blur(20px);}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
+.nav-logo svg{width:22px;height:22px;}
+.nlt{font-family:var(--serif);font-size:.95rem;letter-spacing:.05em;color:var(--text);}
+.nlt span{color:var(--accent);font-style:italic;}
+.nav-right{display:flex;align-items:center;gap:12px;}
+.nav-link{font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-decoration:none;transition:color .3s;}
+.nav-link:hover{color:var(--text);}
+.nav-btn{padding:6px 16px;border:1px solid rgba(74,158,255,.3);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:transparent;cursor:pointer;font-family:var(--sans);transition:all .3s;border-radius:2px;text-decoration:none;}
+.nav-btn:hover{background:rgba(74,158,255,.08);}
+
+/* MAIN */
+.main{padding:74px 0 60px;min-height:100vh;position:relative;z-index:1;}
+.container{max-width:960px;margin:0 auto;padding:0 28px;}
+
+/* PAGE HEADER */
+.page-header{padding:44px 0 40px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;}
+.ph-left{}
+.ph-eyebrow{font-size:.58rem;letter-spacing:.38em;text-transform:uppercase;color:var(--accent);margin-bottom:10px;display:flex;align-items:center;gap:10px;}
+.ph-eyebrow::before{content:'';width:20px;height:1px;background:var(--accent);opacity:.5;}
+.ph-title{font-family:var(--serif);font-size:clamp(2rem,4vw,3.2rem);font-weight:300;line-height:1.1;}
+.ph-title em{font-style:italic;color:var(--accent);}
+.ph-right{display:flex;align-items:center;gap:10px;}
+.action-btn{display:flex;align-items:center;gap:8px;padding:10px 20px;border:1px solid;font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;background:transparent;font-family:var(--sans);transition:all .4s;border-radius:2px;}
+.action-btn.primary{border-color:var(--accent);color:var(--accent);}
+.action-btn.primary:hover{background:rgba(74,158,255,.08);transform:translateY(-1px);}
+.action-btn.secondary{border-color:var(--line);color:var(--muted);}
+.action-btn.secondary:hover{border-color:rgba(255,255,255,.15);color:var(--text);}
+.action-btn.danger{border-color:rgba(255,90,90,.3);color:var(--danger);}
+.action-btn.danger:hover{background:rgba(255,90,90,.06);}
+
+/* REPORT CARD */
+.report-card{border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-bottom:20px;background:rgba(255,255,255,.01);}
+.rc-header{padding:18px 24px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02);display:flex;align-items:center;justify-content:space-between;}
+.rch-left{display:flex;align-items:center;gap:12px;}
+.rc-title{font-size:.58rem;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);}
+.rc-badge{padding:4px 12px;border:1px solid;font-size:.56rem;letter-spacing:.18em;border-radius:2px;}
+.rc-badge.low{border-color:var(--success);color:var(--success);background:rgba(61,214,140,.07);}
+.rc-badge.med{border-color:var(--warn);color:var(--warn);background:rgba(255,193,7,.07);}
+.rc-badge.high{border-color:var(--danger);color:var(--danger);background:rgba(255,90,90,.07);}
+
+/* GRID LAYOUT */
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);}
+.info-cell{padding:20px 24px;background:var(--bg);transition:background .3s;}
+.info-cell:hover{background:rgba(255,255,255,.015);}
+.info-cell.full{grid-column:1/-1;}
+.ic-label{font-size:.54rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:7px;}
+.ic-value{font-family:var(--serif);font-size:1.5rem;font-weight:300;line-height:1.2;}
+.ic-value.sm{font-family:var(--sans);font-size:.82rem;line-height:1.7;color:var(--text);}
+.ic-value.col-s{color:var(--skin);}
+.ic-value.col-o{color:var(--oral);}
+.ic-value.col-e{color:var(--eye);}
+.ic-value.col-success{color:var(--success);}
+.ic-value.col-warn{color:var(--warn);}
+.ic-value.col-danger{color:var(--danger);}
+.ic-value.col-gold{color:var(--gold);}
+.ic-sub{font-size:.62rem;color:var(--muted);margin-top:4px;}
+
+/* Confidence bar */
+.conf-track{height:3px;background:rgba(255,255,255,.06);border-radius:2px;margin-top:10px;overflow:hidden;}
+.conf-fill{height:100%;border-radius:2px;transition:width 1.5s ease;}
+
+/* PATIENT SECTION */
+.section-divider{display:flex;align-items:center;gap:14px;margin:28px 0 16px;}
+.sd-label{font-size:.56rem;letter-spacing:.3em;text-transform:uppercase;color:rgba(255,255,255,.22);white-space:nowrap;}
+.sd-line{flex:1;height:1px;background:var(--line);}
+
+/* PATIENT GRID */
+.patient-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden;}
+.pg-cell{padding:16px 18px;background:var(--bg);transition:background .3s;}
+.pg-cell:hover{background:rgba(255,255,255,.015);}
+.pg-label{font-size:.53rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+.pg-value{font-size:.82rem;color:var(--text);}
+
+/* COST SECTION */
+.cost-card{padding:20px 24px;border:1px solid rgba(200,169,110,.15);border-radius:4px;background:rgba(200,169,110,.03);display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.cc-left{}
+.cc-label{font-size:.56rem;letter-spacing:.25em;text-transform:uppercase;color:var(--gold);opacity:.7;margin-bottom:6px;}
+.cc-value{font-family:var(--serif);font-size:2rem;font-weight:300;color:var(--gold);}
+.cc-sub{font-size:.6rem;color:var(--muted);margin-top:4px;}
+.cc-right{text-align:right;}
+.cc-note{font-size:.6rem;color:var(--muted);max-width:180px;line-height:1.6;text-align:right;}
+
+/* HOSPITALS */
+.hosp-card{border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-bottom:16px;}
+.hc-header{padding:14px 20px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.015);}
+.hc-title{font-size:.56rem;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);}
+.hosp-item{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;transition:background .3s;cursor:pointer;}
+.hosp-item:last-child{border-bottom:none;}
+.hosp-item:hover{background:rgba(255,255,255,.02);}
+.hi-num{width:28px;height:28px;border:1px solid var(--line);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.58rem;color:var(--accent);flex-shrink:0;}
+.hi-info{flex:1;}
+.hi-name{font-size:.75rem;color:var(--text);margin-bottom:2px;}
+.hi-detail{font-size:.6rem;color:var(--muted);}
+.hi-badge{padding:3px 10px;border:1px solid rgba(74,158,255,.2);color:var(--accent);font-size:.54rem;letter-spacing:.1em;border-radius:20px;white-space:nowrap;}
+
+/* DESCRIPTION */
+.desc-card{padding:20px 24px;border:1px solid var(--line);border-radius:4px;background:rgba(255,255,255,.01);margin-bottom:16px;}
+.dc-label{font-size:.54rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.dc-text{font-size:.78rem;color:var(--muted);line-height:1.9;}
+
+/* DISCLAIMER */
+.disclaimer{padding:16px 20px;border:1px solid rgba(255,193,7,.12);background:rgba(255,193,7,.03);border-radius:4px;display:flex;gap:12px;align-items:flex-start;margin-bottom:16px;}
+.disc-text{font-size:.64rem;color:rgba(255,193,7,.6);line-height:1.7;}
+
+/* TIMELINE */
+.timeline{display:flex;gap:0;margin-bottom:28px;overflow-x:auto;padding-bottom:4px;}
+.tl-step{display:flex;flex-direction:column;align-items:center;min-width:80px;position:relative;}
+.tl-step:not(:last-child)::after{content:'';position:absolute;top:14px;left:calc(50% + 14px);right:calc(-50% + 14px);height:1px;background:var(--line);}
+.tl-circle{width:28px;height:28px;border-radius:50%;border:1px solid;display:flex;align-items:center;justify-content:center;font-size:.55rem;flex-shrink:0;margin-bottom:8px;z-index:1;}
+.tl-circle.done{background:var(--success);border-color:var(--success);color:#070810;}
+.tl-circle.active{background:rgba(74,158,255,.12);border-color:var(--accent);color:var(--accent);}
+.tl-circle.pending{border-color:var(--line);color:var(--muted);}
+.tl-label{font-size:.54rem;color:var(--muted);text-align:center;letter-spacing:.06em;}
+
+/* HISTORY TABLE */
+.history-table{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:4px;overflow:hidden;}
+.ht-head{background:rgba(255,255,255,.02);}
+.ht-head th{padding:12px 16px;font-size:.56rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);text-align:left;font-weight:400;border-bottom:1px solid var(--line);}
+.ht-row{border-bottom:1px solid var(--line);transition:background .3s;cursor:pointer;}
+.ht-row:last-child{border-bottom:none;}
+.ht-row:hover{background:rgba(255,255,255,.02);}
+.ht-row td{padding:12px 16px;font-size:.68rem;color:var(--text);}
+.ht-mod{display:flex;align-items:center;gap:7px;}
+.ht-dot{width:5px;height:5px;border-radius:50%;}
+.ht-risk{padding:2px 8px;border-radius:20px;font-size:.54rem;letter-spacing:.08em;}
+.ht-risk.l{background:rgba(61,214,140,.1);color:var(--success);}
+.ht-risk.m{background:rgba(255,193,7,.1);color:var(--warn);}
+.ht-risk.h{background:rgba(255,90,90,.1);color:var(--danger);}
+.ht-dl{padding:4px 10px;border:1px solid var(--line);font-size:.56rem;color:var(--muted);background:transparent;cursor:pointer;font-family:var(--sans);transition:all .3s;border-radius:2px;}
+.ht-dl:hover{border-color:rgba(255,255,255,.15);color:var(--text);}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:60px 20px;}
+.es-icon{font-size:40px;margin-bottom:18px;opacity:.4;}
+.es-title{font-family:var(--serif);font-size:1.4rem;font-weight:300;margin-bottom:10px;opacity:.6;}
+.es-sub{font-size:.7rem;color:var(--muted);margin-bottom:28px;}
+.es-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border:1px solid rgba(74,158,255,.3);color:var(--accent);font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;transition:all .3s;border-radius:2px;}
+.es-btn:hover{background:rgba(74,158,255,.07);}
+
+/* TABS */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:28px;}
+.tab{padding:10px 20px;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);cursor:pointer;background:transparent;border:none;font-family:var(--sans);transition:all .3s;border-bottom:2px solid transparent;margin-bottom:-1px;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+/* Panels */
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.fade-up{opacity:0;animation:fadeUp .6s ease forwards;}
+.d1{animation-delay:.1s;} .d2{animation-delay:.2s;} .d3{animation-delay:.3s;}
+
+@media(max-width:768px){
+  nav{padding:0 16px;}
+  .container{padding:0 16px;}
+  .info-grid,.patient-grid{grid-template-columns:1fr;}
+  .info-cell.full{grid-column:1;}
+  .cost-card{flex-direction:column;gap:16px;}
+  .page-header{flex-direction:column;}
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<nav>
+  <a class="nav-logo" href="/dashboard">
+    <svg viewBox="0 0 22 22" fill="none">
+      <circle cx="11" cy="11" r="10" stroke="rgba(74,158,255,.4)" stroke-width="1"/>
+      <rect x="8.5" y="3.5" width="5" height="15" rx="1.5" fill="rgba(74,158,255,.8)"/>
+      <rect x="3.5" y="8.5" width="15" height="5" rx="1.5" fill="rgba(74,158,255,.5)"/>
+      <circle cx="11" cy="11" r="2" fill="#4A9EFF"/>
+    </svg>
+    <span class="nlt">Clarity<span>Med</span> AI</span>
+  </a>
+  <div class="nav-right">
+    <a class="nav-link" href="/dashboard">Dashboard</a>
+    <a class="nav-link" href="/scan">New Scan</a>
+    <a class="nav-btn" href="/scan">+ New Scan</a>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="container">
+
+    <!-- PAGE HEADER -->
+    <div class="page-header fade-up">
+      <div class="ph-left">
+        <div class="ph-eyebrow">Medical Report</div>
+        <h1 class="ph-title">Your <em>Diagnosis</em> Report</h1>
+      </div>
+      <div class="ph-right">
+        <button class="action-btn secondary" onclick="window.print()">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M3 4V2h7v2M2 4h9v5H2V4z"/><path d="M4 9v2h5V9"/></svg>
+          Print
+        </button>
+        <button class="action-btn primary" id="dlBtn" onclick="downloadPDF()">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M6.5 1v8M3.5 6l3 3 3-3M1 10v1a1 1 0 001 1h9a1 1 0 001-1v-1"/></svg>
+          Download PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs fade-up d1">
+      <button class="tab active" onclick="switchTab('latest')">Latest Report</button>
+      <button class="tab" onclick="switchTab('history')">Scan History</button>
+    </div>
+
+    <!-- LATEST REPORT TAB -->
+    <div class="tab-panel active" id="tabLatest">
+
+      <!-- Timeline -->
+      <div class="timeline fade-up d1">
+        <div class="tl-step">
+          <div class="tl-circle done">✓</div>
+          <div class="tl-label">Login</div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-circle done">✓</div>
+          <div class="tl-label">Select Module</div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-circle done">✓</div>
+          <div class="tl-label">Upload</div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-circle done">✓</div>
+          <div class="tl-label">AI Analysis</div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-circle active">5</div>
+          <div class="tl-label">Report</div>
+        </div>
+      </div>
+
+      <!-- No result state (shown if no scan done) -->
+      <div id="noResult">
+        <div class="empty-state">
+          <div class="es-icon">📋</div>
+          <div class="es-title">No scan results yet</div>
+          <div class="es-sub">Complete a scan to see your AI diagnosis report here.</div>
+          <a class="es-btn" href="/scan">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M1 4V2h2M10 2h2v2M1 9v2h2M10 11h2v-2"/><circle cx="6.5" cy="6.5" r="2.5"/></svg>
+            Start New Scan
+          </a>
+        </div>
+      </div>
+
+      <!-- Report content (shown when scan result exists) -->
+      <div id="reportContent" style="display:none;">
+
+        <!-- Report Header Card -->
+        <div class="report-card fade-up d1">
+          <div class="rc-header">
+            <div class="rch-left">
+              <div class="rc-title" id="rcReportId">Report ID: CMR-000000</div>
+            </div>
+            <div class="rc-badge low" id="rcBadge">LOW RISK</div>
+          </div>
+          <div class="info-grid">
+            <div class="info-cell">
+              <div class="ic-label">Condition Detected</div>
+              <div class="ic-value" id="rcCondition">—</div>
+            </div>
+            <div class="info-cell">
+              <div class="ic-label">Confidence Score</div>
+              <div class="ic-value" id="rcConfidence">—</div>
+              <div class="conf-track"><div class="conf-fill" id="rcConfBar"></div></div>
+            </div>
+            <div class="info-cell">
+              <div class="ic-label">Risk Level</div>
+              <div class="ic-value" id="rcRisk">—</div>
+            </div>
+            <div class="info-cell">
+              <div class="ic-label">Module</div>
+              <div class="ic-value sm" id="rcModule">—</div>
+            </div>
+            <div class="info-cell full">
+              <div class="ic-label">Recommendation</div>
+              <div class="ic-value sm" id="rcRec">—</div>
+            </div>
+            <div class="info-cell">
+              <div class="ic-label">Date & Time</div>
+              <div class="ic-value sm" id="rcDate">—</div>
+            </div>
+            <div class="info-cell">
+              <div class="ic-label">Analysis Speed</div>
+              <div class="ic-value sm">~3 seconds</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Patient Info -->
+        <div class="section-divider fade-up d2">
+          <div class="sd-label">Patient Information</div>
+          <div class="sd-line"></div>
+        </div>
+        <div class="patient-grid fade-up d2">
+          <div class="pg-cell"><div class="pg-label">Full Name</div><div class="pg-value" id="rpName">—</div></div>
+          <div class="pg-cell"><div class="pg-label">Age</div><div class="pg-value" id="rpAge">—</div></div>
+          <div class="pg-cell"><div class="pg-label">Gender</div><div class="pg-value" id="rpGender">—</div></div>
+          <div class="pg-cell"><div class="pg-label">Location</div><div class="pg-value" id="rpLoc">—</div></div>
+          <div class="pg-cell"><div class="pg-label">Duration of Symptoms</div><div class="pg-value" id="rpDur">—</div></div>
+          <div class="pg-cell"><div class="pg-label">Patient ID</div><div class="pg-value" id="rpId" style="color:var(--accent);">—</div></div>
+        </div>
+
+        <!-- Symptom Description -->
+        <div class="desc-card fade-up d2" id="descCard" style="display:none;">
+          <div class="dc-label">Patient Described Symptoms</div>
+          <div class="dc-text" id="rpDesc">—</div>
+        </div>
+
+        <!-- Cost -->
+        <div class="section-divider fade-up d3">
+          <div class="sd-label">Treatment Cost Estimate</div>
+          <div class="sd-line"></div>
+        </div>
+        <div class="cost-card fade-up d3">
+          <div class="cc-left">
+            <div class="cc-label">Estimated Cost Range (INR)</div>
+            <div class="cc-value" id="rpCost">₹500 – ₹1,500</div>
+            <div class="cc-sub">Based on condition severity and local hospital rates</div>
+          </div>
+          <div class="cc-right">
+            <div class="cc-note">Actual costs may vary depending on hospital, doctor, and treatment plan chosen.</div>
+          </div>
+        </div>
+
+        <!-- Hospitals -->
+        <div class="section-divider fade-up d3">
+          <div class="sd-label">Recommended Hospitals</div>
+          <div class="sd-line"></div>
+        </div>
+        <div class="hosp-card fade-up d3">
+          <div class="hc-header"><div class="hc-title">Nearby Specialists — Karnataka, India</div></div>
+          <div id="rpHospitals"></div>
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="disclaimer fade-up d3">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="#FFC107" stroke-width="1.2" stroke-linecap="round" flex-shrink="0" style="flex-shrink:0;margin-top:2px;"><circle cx="7.5" cy="7.5" r="6.5"/><line x1="7.5" y1="5" x2="7.5" y2="8"/><circle cx="7.5" cy="10.5" r=".7" fill="#FFC107"/></svg>
+          <div class="disc-text">This report is generated by an AI screening tool and is <strong>NOT</strong> a substitute for professional medical diagnosis. The information provided is for preliminary screening purposes only. Always consult a qualified and licensed healthcare professional before making any medical decisions or starting treatment.</div>
+        </div>
+
+        <!-- Actions -->
+        <div class="ph-right" style="justify-content:flex-start;gap:10px;margin-bottom:40px;">
+          <button class="action-btn primary" onclick="downloadPDF()">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M6.5 1v8M3.5 6l3 3 3-3M1 10v1a1 1 0 001 1h9a1 1 0 001-1v-1"/></svg>
+            Download PDF Report
+          </button>
+          <a class="action-btn secondary" href="/scan">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M11 6.5A4.5 4.5 0 102.5 4"/><polyline points="2.5 1.5 2.5 4 5 4"/></svg>
+            New Scan
+          </a>
+          <a class="action-btn secondary" href="/dashboard">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><rect x="1" y="1" width="4.5" height="4.5" rx="1"/><rect x="7.5" y="1" width="4.5" height="4.5" rx="1"/><rect x="1" y="7.5" width="4.5" height="4.5" rx="1"/><rect x="7.5" y="7.5" width="4.5" height="4.5" rx="1"/></svg>
+            Dashboard
+          </a>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- HISTORY TAB -->
+    <div class="tab-panel" id="tabHistory">
+      <div id="historyEmpty" style="display:none;">
+        <div class="empty-state">
+          <div class="es-icon">🗂️</div>
+          <div class="es-title">No scan history</div>
+          <div class="es-sub">Your previous scans will appear here once you complete them.</div>
+          <a class="es-btn" href="/scan">Start First Scan</a>
+        </div>
+      </div>
+      <div id="historyTable">
+        <table class="history-table">
+          <thead class="ht-head">
+            <tr>
+              <th>Date</th>
+              <th>Module</th>
+              <th>Condition</th>
+              <th>Confidence</th>
+              <th>Risk</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ══ CURSOR ══
+const cursor=document.getElementById('cursor'),ring=document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px';});
+(function ar(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(ar);})();
+document.querySelectorAll('a,button,.hosp-item,.ht-row').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cursor.style.width='15px';cursor.style.height='15px';ring.style.width='38px';ring.style.height='38px';});
+  el.addEventListener('mouseleave',()=>{cursor.style.width='8px';cursor.style.height='8px';ring.style.width='30px';ring.style.height='30px';});
+});
+
+// ══ TABS ══
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((tab,i) => tab.classList.toggle('active', ['latest','history'][i]===t));
+  document.getElementById('tabLatest').classList.toggle('active', t==='latest');
+  document.getElementById('tabHistory').classList.toggle('active', t==='history');
+  if(t==='history') loadHistory();
+}
+
+// ══ LOAD RESULT FROM SESSION STORAGE ══
+// Data passed from scan page via sessionStorage
+let reportData = null;
+
+function loadReport() {
+  // Try sessionStorage first (set by scan page)
+  const stored = sessionStorage.getItem('claritymed_result');
+  if(stored) {
+    reportData = JSON.parse(stored);
+    renderReport(reportData);
+    return;
+  }
+
+  // Try URL params (Flask can pass result as JSON)
+  const params = new URLSearchParams(window.location.search);
+  if(params.get('demo')) {
+    renderReport(getDemoResult(params.get('demo')));
+    return;
+  }
+
+  // Show demo by default for preview
+  renderReport(getDemoResult('skin'));
+}
+
+function getDemoResult(mod) {
+  const demos = {
+    skin:{ reportId:'CMR-'+(Date.now().toString().slice(-6)), module:'skin', moduleName:'Skin Disease Detection', condition:'Eczema (Atopic Dermatitis)', confidence:89.3, risk:'LOW', recommendation:'Apply prescribed moisturizer daily. Avoid known allergens and irritants. Follow up with a dermatologist in 2 weeks if symptoms persist or worsen.', cost_min:500, cost_max:1500, patient_name:'Demo User', patient_age:'25', patient_gender:'Male', patient_location:'Hassan', duration:'1 week', description:'Itching and redness on the forearm with dry flaky patches. Worsens in cold weather.', hospitals:[{name:'Hassan Institute of Medical Sciences',city:'Hassan',dept:'Dermatology'},{name:'Columbia Asia Hospital',city:'Bengaluru',dept:'Skin & Cosmetology'},{name:'Manipal Hospital',city:'Mangalore',dept:'Dermatology'}], date:new Date().toISOString() },
+    oral:{ reportId:'CMR-'+(Date.now().toString().slice(-6)), module:'oral', moduleName:'Oral Health Detection', condition:'Mouth Ulcer (Aphthous Stomatitis)', confidence:91.5, risk:'LOW', recommendation:'Apply antiseptic gel prescribed by dentist. Avoid spicy and acidic foods. Maintain good oral hygiene. Consult if ulcer persists beyond 2 weeks.', cost_min:200, cost_max:800, patient_name:'Demo User', patient_age:'25', patient_gender:'Male', patient_location:'Hassan', duration:'3 days', description:'Painful white sore on inner cheek. Difficulty eating spicy food.', hospitals:[{name:'Hassan Institute of Medical Sciences',city:'Hassan',dept:'Dental & Oral'},{name:'Kidwai Memorial Hospital',city:'Bengaluru',dept:'Oral Oncology'},{name:'KMC Hospital',city:'Mangalore',dept:'Dentistry'}], date:new Date().toISOString() },
+    eye:{ reportId:'CMR-'+(Date.now().toString().slice(-6)), module:'eye', moduleName:'Eye Disease Detection', condition:'Conjunctivitis (Bacterial)', confidence:93.2, risk:'LOW', recommendation:'Use prescribed antibiotic eye drops 3 times daily. Avoid touching eyes. Wash hands frequently. Wear sunglasses outdoors. Rest eyes from screens.', cost_min:300, cost_max:1000, patient_name:'Demo User', patient_age:'25', patient_gender:'Male', patient_location:'Hassan', duration:'2 days', description:'Red and watery eyes with discharge in the morning. Mild itching.', hospitals:[{name:'Hassan Institute of Medical Sciences',city:'Hassan',dept:'Ophthalmology'},{name:'Narayana Nethralaya',city:'Bengaluru',dept:'Eye Care'},{name:'Manipal Hospital',city:'Mangalore',dept:'Ophthalmology'}], date:new Date().toISOString() }
+  };
+  return demos[mod] || demos['skin'];
+}
+
+const modColors = { skin:'var(--skin)', oral:'var(--oral)', eye:'var(--eye)' };
+const riskCls = { LOW:'low', MEDIUM:'med', HIGH:'high' };
+const riskColors = { LOW:'var(--success)', MEDIUM:'var(--warn)', HIGH:'var(--danger)' };
+
+function renderReport(r) {
+  reportData = r;
+  document.getElementById('noResult').style.display = 'none';
+  document.getElementById('reportContent').style.display = 'block';
+
+  const risk = (r.risk||'LOW').toUpperCase();
+  const modColor = modColors[r.module] || 'var(--accent)';
+  const rColor = riskColors[risk] || 'var(--success)';
+
+  // Header
+  document.getElementById('rcReportId').textContent = `Report ID: ${r.reportId || 'CMR-000000'}`;
+  document.getElementById('rcBadge').className = `rc-badge ${riskCls[risk]||'low'}`;
+  document.getElementById('rcBadge').textContent = `${risk} RISK`;
+
+  // Diagnosis grid
+  document.getElementById('rcCondition').textContent = r.condition;
+  document.getElementById('rcCondition').style.color = modColor;
+  document.getElementById('rcConfidence').textContent = r.confidence + '%';
+  document.getElementById('rcConfidence').style.color = rColor;
+  document.getElementById('rcRisk').textContent = risk;
+  document.getElementById('rcRisk').style.color = rColor;
+  document.getElementById('rcModule').textContent = r.moduleName || r.module;
+  document.getElementById('rcModule').style.color = modColor;
+  document.getElementById('rcRec').textContent = r.recommendation;
+  const dateObj = r.date ? new Date(r.date) : new Date();
+  document.getElementById('rcDate').textContent = dateObj.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) + '  ' + dateObj.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+
+  // Confidence bar
+  const bar = document.getElementById('rcConfBar');
+  bar.style.background = rColor;
+  setTimeout(()=>{ bar.style.width = r.confidence + '%'; }, 500);
+
+  // Patient
+  document.getElementById('rpName').textContent = r.patient_name || 'N/A';
+  document.getElementById('rpAge').textContent = r.patient_age ? r.patient_age + ' years' : 'N/A';
+  document.getElementById('rpGender').textContent = r.patient_gender || 'N/A';
+  document.getElementById('rpLoc').textContent = r.patient_location || 'N/A';
+  document.getElementById('rpDur').textContent = r.duration || 'N/A';
+  document.getElementById('rpId').textContent = 'PT-' + (Date.now().toString().slice(-8));
+
+  // Description
+  if(r.description) {
+    document.getElementById('descCard').style.display = 'block';
+    document.getElementById('rpDesc').textContent = r.description;
+  }
+
+  // Cost
+  document.getElementById('rpCost').textContent = `₹${(r.cost_min||0).toLocaleString()} – ₹${(r.cost_max||0).toLocaleString()}`;
+
+  // Hospitals
+  const hl = document.getElementById('rpHospitals');
+  hl.innerHTML = (r.hospitals||[]).map((h,i) => `
+    <div class="hosp-item">
+      <div class="hi-num">${i+1}</div>
+      <div class="hi-info">
+        <div class="hi-name">${h.name}</div>
+        <div class="hi-detail">${h.city} · ${h.dept}</div>
+      </div>
+      <div class="hi-badge">Specialist</div>
+    </div>
+  `).join('');
+
+  // Save to history
+  saveToHistory(r);
+}
+
+// ══ HISTORY ══
+function saveToHistory(r) {
+  const history = JSON.parse(localStorage.getItem('claritymed_history') || '[]');
+  const exists = history.find(h => h.reportId === r.reportId);
+  if(!exists) {
+    history.unshift(r);
+    if(history.length > 20) history.pop();
+    localStorage.setItem('claritymed_history', JSON.stringify(history));
+  }
+}
+
+function loadHistory() {
+  const history = JSON.parse(localStorage.getItem('claritymed_history') || '[]');
+  const tbody = document.getElementById('historyBody');
+  if(history.length === 0) {
+    document.getElementById('historyEmpty').style.display = 'block';
+    document.getElementById('historyTable').style.display = 'none';
+    return;
+  }
+  document.getElementById('historyEmpty').style.display = 'none';
+  document.getElementById('historyTable').style.display = 'block';
+  const modDots = { skin:'#E8724A', oral:'#6DD5A0', eye:'#7EC8FF' };
+  tbody.innerHTML = history.map(r => `
+    <tr class="ht-row" onclick="renderReport(${JSON.stringify(r).replace(/"/g,'&quot;')});switchTab('latest')">
+      <td style="color:var(--muted);font-size:.63rem;">${new Date(r.date).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</td>
+      <td><div class="ht-mod"><div class="ht-dot" style="background:${modDots[r.module]||'#888'}"></div>${r.moduleName||r.module}</div></td>
+      <td>${r.condition}</td>
+      <td style="color:var(--accent);">${r.confidence}%</td>
+      <td><span class="ht-risk ${(riskCls[r.risk?.toUpperCase()]||'l')}">${r.risk?.toUpperCase()||'LOW'}</span></td>
+      <td><button class="ht-dl" onclick="event.stopPropagation();downloadPDFFor(${JSON.stringify(r).replace(/"/g,'&quot;')})">PDF</button></td>
+    </tr>
+  `).join('');
+}
+
+// ══ PDF DOWNLOAD ══
+function downloadPDF() { if(reportData) generatePDF(reportData); }
+function downloadPDFFor(r) { generatePDF(r); }
+
+function generatePDF(r) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+  const W=210, M=20;
+  const risk = (r.risk||'LOW').toUpperCase();
+  const riskCol = {LOW:[61,214,140],MEDIUM:[255,193,7],HIGH:[255,90,90]}[risk]||[61,214,140];
+  const modCol = {skin:[232,114,74],oral:[109,213,160],eye:[126,200,255]}[r.module]||[74,158,255];
+
+  // BG
+  doc.setFillColor(5,5,8); doc.rect(0,0,W,297,'F');
+
+  // Header gradient band
+  doc.setFillColor(10,12,22); doc.rect(0,0,W,48,'F');
+
+  // Logo
+  doc.setFont('helvetica','bold'); doc.setFontSize(22); doc.setTextColor(232,200,154);
+  doc.text('ClarityMed AI', M, 22);
+  doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(110,105,100);
+  doc.text('AI-POWERED MEDICAL DIAGNOSTICS', M, 30);
+  doc.text('Malnad College of Engineering, Hassan — Dept of CS&BS — 2026', M, 37);
+
+  // Report meta
+  doc.setFontSize(7); doc.setTextColor(90,88,85);
+  doc.text(`Report ID: ${r.reportId||'CMR-000000'}`, W-M, 18, {align:'right'});
+  const dt = new Date(r.date||Date.now());
+  doc.text(`Date: ${dt.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}  ${dt.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}`, W-M, 25, {align:'right'});
+  doc.text(`Module: ${r.moduleName||r.module}`, W-M, 32, {align:'right'});
+
+  // Colored accent line
+  doc.setDrawColor(modCol[0],modCol[1],modCol[2]); doc.setLineWidth(0.5); doc.line(M,50,W-M,50);
+
+  let y = 60;
+
+  // ── DIAGNOSIS ──
+  doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(modCol[0],modCol[1],modCol[2]);
+  doc.text('DIAGNOSIS RESULT', M, y); y+=7;
+  doc.setFillColor(10,12,22); doc.setDrawColor(25,28,40); doc.roundedRect(M,y,W-M*2,56,2,2,'FD');
+
+  // Risk badge
+  doc.setFillColor(riskCol[0],riskCol[1],riskCol[2]); doc.setDrawColor(riskCol[0],riskCol[1],riskCol[2]);
+  doc.roundedRect(W-M-28,y+6,26,10,2,2,'FD');
+  doc.setFont('helvetica','bold'); doc.setFontSize(7); doc.setTextColor(7,8,16);
+  doc.text(risk+' RISK',W-M-28+13,y+12,{align:'center'});
+
+  doc.setFont('helvetica','normal'); doc.setFontSize(6.5); doc.setTextColor(100,95,90);
+  doc.text('CONDITION DETECTED',M+8,y+10);
+  doc.text('CONFIDENCE',M+8,y+28);
+  doc.text('MODULE',W/2+4,y+10);
+  doc.text('RISK LEVEL',W/2+4,y+28);
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(232,224,216);
+  doc.text(r.condition,M+8,y+20);
+  doc.setFontSize(11); doc.setTextColor(riskCol[0],riskCol[1],riskCol[2]);
+  doc.text(r.confidence+'%',M+8,y+38);
+  doc.setFontSize(10); doc.setTextColor(modCol[0],modCol[1],modCol[2]);
+  doc.text(r.moduleName||r.module,W/2+4,y+20);
+  doc.setTextColor(riskCol[0],riskCol[1],riskCol[2]);
+  doc.text(risk,W/2+4,y+38);
+
+  // Recommendation
+  doc.setFont('helvetica','normal'); doc.setFontSize(6.5); doc.setTextColor(100,95,90);
+  doc.text('RECOMMENDATION',M+8,y+46);
+  doc.setTextColor(180,175,170); doc.setFontSize(7.5);
+  const recLines = doc.splitTextToSize(r.recommendation, W-M*2-16);
+  doc.text(recLines.slice(0,2),M+8,y+52); y+=64;
+
+  // ── PATIENT INFO ──
+  doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(modCol[0],modCol[1],modCol[2]);
+  doc.text('PATIENT INFORMATION', M, y); y+=7;
+  doc.setFillColor(10,12,22); doc.setDrawColor(25,28,40); doc.roundedRect(M,y,W-M*2,40,2,2,'FD');
+  const pf = [['Patient Name',r.patient_name||'N/A'],['Age',r.patient_age?r.patient_age+' yrs':'N/A'],['Gender',r.patient_gender||'N/A'],['Location',r.patient_location||'N/A'],['Duration',r.duration||'N/A'],['Patient ID','PT-'+(Date.now().toString().slice(-8))]];
+  doc.setFontSize(6.5); let col=0;
+  pf.forEach((f,i)=>{
+    const cx=M+8+(col*85), cy=y+8+Math.floor(i/2)*14;
+    doc.setTextColor(90,85,80); doc.setFont('helvetica','normal'); doc.text(f[0].toUpperCase(),cx,cy);
+    doc.setTextColor(215,210,205); doc.setFont('helvetica','bold'); doc.text(f[1],cx,cy+5);
+    col=col===1?0:1;
+  }); y+=48;
+
+  // Description if any
+  if(r.description) {
+    doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(modCol[0],modCol[1],modCol[2]);
+    doc.text('PATIENT DESCRIPTION', M, y); y+=7;
+    doc.setFillColor(10,12,22); doc.setDrawColor(25,28,40); doc.roundedRect(M,y,W-M*2,22,2,2,'FD');
+    doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(155,150,145);
+    doc.text(doc.splitTextToSize(r.description,W-M*2-16).slice(0,2),M+8,y+8); y+=30;
+  }
+
+  // ── COST ──
+  doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(modCol[0],modCol[1],modCol[2]);
+  doc.text('ESTIMATED TREATMENT COST (INR)', M, y); y+=7;
+  doc.setFillColor(12,10,6); doc.setDrawColor(40,35,20); doc.roundedRect(M,y,W-M*2,18,2,2,'FD');
+  doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.setTextColor(200,169,110);
+  doc.text(`₹${(r.cost_min||0).toLocaleString()} – ₹${(r.cost_max||0).toLocaleString()}`,M+8,y+13);
+  doc.setFont('helvetica','normal'); doc.setFontSize(6.5); doc.setTextColor(90,85,80);
+  doc.text('Approximate range. Actual costs vary by provider.',W-M-8,y+13,{align:'right'}); y+=26;
+
+  // ── HOSPITALS ──
+  doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(modCol[0],modCol[1],modCol[2]);
+  doc.text('RECOMMENDED HOSPITALS', M, y); y+=7;
+  (r.hospitals||[]).forEach((h,i)=>{
+    doc.setFillColor(10,12,22); doc.setDrawColor(25,28,40); doc.roundedRect(M,y,W-M*2,18,2,2,'FD');
+    doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(215,210,205);
+    doc.text(`${i+1}. ${h.name}`,M+8,y+8);
+    doc.setFont('helvetica','normal'); doc.setFontSize(6.5); doc.setTextColor(90,85,80);
+    doc.text(`${h.city} · ${h.dept}`,M+8,y+14); y+=22;
+  }); y+=4;
+
+  // ── FOOTER ──
+  doc.setDrawColor(modCol[0],modCol[1],modCol[2]); doc.setLineWidth(0.2); doc.line(M,y,W-M,y); y+=7;
+  doc.setFont('helvetica','normal'); doc.setFontSize(6); doc.setTextColor(75,70,65);
+  doc.text('⚠  This report is for AI screening only. NOT a substitute for professional medical diagnosis.',M,y);
+  doc.text('Always consult a qualified healthcare professional before making any medical decisions.',M,y+4.5);
+  doc.setTextColor(55,52,48);
+  doc.text('ClarityMed AI — Malnad College of Engineering, Hassan — Dept of CS&BS — 2026',W/2,y+11,{align:'center'});
+
+  doc.save(`ClarityMed_Report_${r.reportId||'CMR'}.pdf`);
+}
+
+// ══ INIT ══
+// Receive data from scan page
+window.addEventListener('message', e => {
+  if(e.data && e.data.type === 'claritymed_result') {
+    renderReport(e.data.result);
+  }
+});
+
+// Also check sessionStorage (set by scan page before redirect)
+loadReport();
+</script>
+</body>
+</html>

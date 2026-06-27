@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+.venv_tf/
+venv/
+env/
+
+# Secrets
+.env
+
+# Uploads
+uploads/
+
+# ML Models
+models/*.h5
+models/*.keras
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

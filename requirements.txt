@@ -1,0 +1,16 @@
+flask
+flask-bcrypt
+flask-limiter
+numpy
+Pillow
+opencv-python
+mysql-connector-python
+python-dotenv
+reportlab
+scikit-learn
+scikit-image
+scipy
+# ── Deep Learning (Python 3.10/3.11 venv only) ───────────────────────────────
+# tensorflow>=2.13
+# keras>=2.13
+# ─────────────────────────────────────────────────────────────────────────────
